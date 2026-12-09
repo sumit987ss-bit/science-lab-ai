@@ -270,18 +270,43 @@ function makeIonic(g){
  g.add(lattice);callout(g,"IONIC LATTICE",[0,0,-.65],[0,.78,-.65],.8);
 }
 function makeHeart(g){
- sphere(g,.50,0xc84e62,-.22,.05,0,[.78,1.15,.65]);sphere(g,.50,0xe66c73,.22,.05,0,[.78,1.15,.65]);
- rod(g,[-.30,.45,0],[-.30,.95,0],.11,0x397fd0);rod(g,[.30,.45,0],[.30,.95,0],.11,0xd94e55);
- rod(g,[-.25,-.25,0],[-.35,-.85,0],.12,0x397fd0);rod(g,[.25,-.25,0],[.35,-.85,0],.12,0xd94e55);
- callout(g,"RIGHT SIDE",[-.4,.05,.25],[-.95,.55,.25],.7);callout(g,"LEFT SIDE",[.4,.05,.25],[.95,.55,.25],.65);
- callout(g,"PULMONARY ARTERY",[-.3,.82,0],[-.9,1.0,0],.95);
+ // Anterior cutaway of a four-chamber heart. Viewer-left is anatomical right.
+ const chamber=(x,y,sx,sy,c)=>sphere(g,.34,c,x,y,.05,[sx,sy,.72]);
+ chamber(-.38,.40,.92,.78,0x397fd0);chamber(.38,.40,.92,.78,0xd94e55);
+ chamber(-.36,-.28,1.02,1.25,0x397fd0);chamber(.36,-.28,1.02,1.25,0xd94e55);
+ rod(g,[0,.72,.20],[0,-.78,.20],.045,0xe8d6c4);
+ rod(g,[-.42,.62,0],[-.52,1.22,0],.105,0x397fd0);
+ rod(g,[-.40,-.55,0],[-.50,-1.08,0],.105,0x397fd0);
+ tube(g,[[.35,.62,0],[.48,.95,0],[.48,1.18,0],[.25,1.32,0],[-.05,1.30,0]],0xd94e55,.105);
+ rod(g,[.52,.50,0],[.95,.72,0],.075,0xd94e55);rod(g,[.52,.28,0],[.95,.10,0],.075,0xd94e55);
+ tube(g,[[-.10,-.12,0],[-.28,.15,0],[-.48,.35,0],[-.85,.62,0]],0x4b9ed5,.09);
+ callout(g,"RIGHT ATRIUM",[-.43,.45,.28],[-1.08,.86,.3],.78);
+ callout(g,"LEFT ATRIUM",[.43,.45,.28],[1.02,.86,.3],.72);
+ callout(g,"RIGHT VENTRICLE",[-.38,-.30,.30],[-1.18,-.64,.3],.95);
+ callout(g,"LEFT VENTRICLE",[.38,-.30,.30],[1.12,-.64,.3],.88);
+ callout(g,"AORTA",[.38,1.12,.10],[.90,1.30,.2],.50);
+ callout(g,"VENA CAVA",[-.52,1.02,.10],[-1.02,1.30,.2],.72);
 }
 function makeLungs(g){
- const trachea=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.65,20),material(0xd9b56d));trachea.position.y=.65;g.add(trachea);
- rod(g,[0,.38,0],[-.38,.05,0],.07,0xd9b56d);rod(g,[0,.38,0],[.38,.05,0],.07,0xd9b56d);
- sphere(g,.57,0xe98791,-.48,-.35,0,[.75,1.15,.65]);sphere(g,.57,0xe98791,.48,-.35,0,[.75,1.15,.65]);
- const diaphragm=new THREE.Mesh(new THREE.TorusGeometry(.55,.035,10,48,Math.PI),material(0xe6c36e));diaphragm.position.y=-.85;g.add(diaphragm);
- callout(g,"TRACHEA",[0,.75,0],[.65,1.0,0],.62);callout(g,"LUNGS",[-.55,-.25,.2],[-1.0,.15,.2],.5);callout(g,"DIAPHRAGM",[0,-.82,0],[.8,-.85,0],.85);
+ // Respiratory tract: larynx, trachea, branching bronchi, lungs and domed diaphragm.
+ const airway=material(0xe8c58a,{roughness:.5});
+ const trachea=new THREE.Mesh(new THREE.CylinderGeometry(.085,.10,.72,24),airway);trachea.position.set(0,.65,0);g.add(trachea);
+ for(let i=0;i<7;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.092,.012,8,32),material(0xf4dfb2));ring.position.set(0,.38+i*.09,0);g.add(ring);}
+ sphere(g,.13,0xe8c58a,0,1.08,0,[.85,1.15,.8]);
+ tube(g,[[0,.34,0],[-.18,.12,0],[-.38,-.02,0],[-.48,-.20,0]],0xe8c58a,.055);
+ tube(g,[[0,.34,0],[.18,.12,0],[.38,-.02,0],[.48,-.20,0]],0xe8c58a,.055);
+ for(const side of [-1,1])for(let i=0;i<3;i++){const y=-.20-i*.18;tube(g,[[side*.40,-.10,0],[side*.53,y,0],[side*.68,y-.10,0]],0xd7ad79,.025);}
+ sphere(g,.48,0xd9828d,-.53,-.43,0,[.76,1.08,.72]);sphere(g,.48,0xd9828d,.53,-.43,0,[.76,1.08,.72]);
+ tube(g,[[-.86,-.30,.28],[-.58,-.36,.30],[-.25,-.40,.28]],0xf5c0c2,.014);
+ tube(g,[[-.86,-.57,.28],[-.58,-.61,.30],[-.25,-.64,.28]],0xf5c0c2,.014);
+ tube(g,[[.25,-.46,.28],[.55,-.48,.30],[.86,-.50,.28]],0xf5c0c2,.014);
+ const diaphragm=new THREE.Mesh(new THREE.SphereGeometry(.78,48,24,0,Math.PI*2,0,Math.PI/2),material(0xe6c36e,{side:THREE.DoubleSide}));
+ diaphragm.scale.set(1.15,.34,.72);diaphragm.position.set(0,-.98,0);g.add(diaphragm);
+ callout(g,"TRACHEA",[0,.72,.08],[-.70,1.08,.16],.62);
+ callout(g,"BRONCHI",[-.36,-.02,.08],[-1.02,.20,.16],.60);
+ callout(g,"RIGHT LUNG",[-.58,-.42,.20],[-1.12,-.62,.25],.72);
+ callout(g,"LEFT LUNG",[.58,-.42,.20],[1.08,-.62,.25],.66);
+ callout(g,"DIAPHRAGM",[0,-.96,.16],[.82,-1.18,.24],.82);
 }
 function makeWater(g){
  const sun=sphere(g,.22,0xffc95e,-.8,.65,0);const ocean=new THREE.Mesh(new THREE.BoxGeometry(1.5,.20,.65),material(0x398bc7));ocean.position.set(0,-.75,0);g.add(ocean);
