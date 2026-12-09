@@ -205,13 +205,25 @@ function makeMagnetic(g){
 function sphere(g,r,color,x,y,z,scale=[1,1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material(color));m.position.set(x,y,z);m.scale.set(...scale);g.add(m);return m;}
 function rod(g,a,b,r,color){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),16),material(color));m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(m);return m;}
 function makeMotor(g){
- const magnetN=new THREE.Mesh(new THREE.BoxGeometry(.42,.9,.42),material(0xd94e55));magnetN.position.set(-.72,0,0);g.add(magnetN);
- const magnetS=new THREE.Mesh(new THREE.BoxGeometry(.42,.9,.42),material(0x397fd0));magnetS.position.set(.72,0,0);g.add(magnetS);
- const coil=new THREE.Mesh(new THREE.TorusGeometry(.43,.055,12,48),material(0xdba34b,{metalness:.6}));g.add(coil);
- const axle=rod(g,[0,-.82,0],[0,.82,0],.045,0xcbd8e5);
- rod(g,[-.43,-.82,0],[.43,-.82,0],.025,0xcbd8e5);
- callout(g,"N POLE",[-.72,.35,.2],[-1.05,.72,.2],.65);callout(g,"S POLE",[.72,.35,.2],[1.05,.72,.2],.65);
- callout(g,"COIL",[.25,.2,.15],[.55,.85,.15],.55);g.userData.kind="motor";
+ // Simple DC motor: field magnet, rectangular armature coil, axle, split-ring commutator and brushes.
+ const pole=(x,c,tag)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.34,1.02,.52),material(c));p.position.set(x,0,0);g.add(p);callout(g,tag,[x,0,.28],[x, .72,.48],.42);};
+ pole(-.82,0xd94e55,"N");pole(.82,0x397fd0,"S");
+ const coil=new THREE.Group();
+ const pts=[[-.38,-.42,.18],[.38,-.42,.18],[.38,.42,.18],[-.38,.42,.18],[-.38,-.42,.18]];
+ tube(g,pts,0xd99b48,.035);
+ tube(g,[[-.38,-.42,-.18],[.38,-.42,-.18],[.38,.42,-.18],[-.38,.42,-.18],[-.38,-.42,-.18]],0xd99b48,.035);
+ rod(g,[0,-.82,0],[0,.82,0],.045,0xcbd8e5);
+ // Split-ring commutator: two copper half-rings around the axle.
+ const ring1=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,12,48,Math.PI),material(0xd98b45,{metalness:.7}));
+ ring1.position.y=-.60;ring1.rotation.x=Math.PI/2;g.add(ring1);
+ const ring2=ring1.clone();ring2.rotation.z=Math.PI;ring2.material=material(0xc97836,{metalness:.7});g.add(ring2);
+ // Carbon brushes contact the two commutator halves.
+ rod(g,[-.34,-.60,.18],[-.16,-.60,.18],.045,0x303943);
+ rod(g,[.34,-.60,.18],[.16,-.60,.18],.045,0x303943);
+ callout(g,"ARMATURE COIL",[.30,.35,.2],[.72,.86,.35],.86);
+ callout(g,"SPLIT-RING COMMUTATOR",[0,-.62,.25],[.72,-.90,.35],1.18);
+ callout(g,"BRUSHES",[-.25,-.60,.2],[-.78,-.90,.35],.62);
+ g.userData.kind="motor";g.userData.rotatingPart=coil;
 }
 function makeEye(g){
  // Anatomical sagittal cutaway: anterior structures face left, optic nerve exits posteriorly.
@@ -262,12 +274,15 @@ function makeMolecule(g){
  callout(g,"CARBON DIOXIDE · CO₂",[.55,.45,0],[.55,.88,.1],1.15);
 }
 function makeIonic(g){
- const na=sphere(g,.30,0x8bb8f0,-.55,0,0),cl=sphere(g,.36,0x76d49b,.55,0,0);
- callout(g,"Na",[ -.55,.1,.2],[-.8,.7,.2],.42);callout(g,"Cl",[.55,.1,.2],[.8,.7,.2],.42);
- const electron=sphere(g,.07,0xffd166,0,0,.15);electron.userData.electron=true;
- const arrowLine=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(-.15,.0,.2),.3,0xffd166,.12,.08);g.add(arrowLine);
- const lattice=new THREE.Group();for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++){sphere(lattice,.10,((x+y)%2===0)?0x8bb8f0:0x76d49b,x*.32,y*.32,-.65);}
- g.add(lattice);callout(g,"IONIC LATTICE",[0,0,-.65],[0,.78,-.65],.8);
+ // Rock-salt (NaCl) structure: alternating Na+ and Cl- ions in a cubic lattice.
+ const spacing=.34;
+ for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
+  const sodium=(Math.abs(x+y+z)%2===0);
+  sphere(g,sodium?.095:.125,sodium?0x77a9e8:0x63c78d,x*spacing,y*spacing,z*spacing);
+ }
+ callout(g,"Na⁺",[-.34,.34,.34],[-.82,.86,.48],.42);
+ callout(g,"Cl⁻",[0,0,0],[.62,.74,.48],.42);
+ callout(g,"ALTERNATING IONIC LATTICE",[.34,-.34,.34],[.70,-.78,.48],1.05);
 }
 function makeHeart(g){
  // Anterior cutaway of a four-chamber heart. Viewer-left is anatomical right.
@@ -309,11 +324,21 @@ function makeLungs(g){
  callout(g,"DIAPHRAGM",[0,-.96,.16],[.82,-1.18,.24],.82);
 }
 function makeWater(g){
- const sun=sphere(g,.22,0xffc95e,-.8,.65,0);const ocean=new THREE.Mesh(new THREE.BoxGeometry(1.5,.20,.65),material(0x398bc7));ocean.position.set(0,-.75,0);g.add(ocean);
- const cloud=new THREE.Group();for(let i=0;i<4;i++)sphere(cloud,.22,0xe7f3fa,.45+i*.20,.7+(i%2)*.1,0,[1.2,.8,.8]);g.add(cloud);
- tube(g,[[-.3,-.55,0],[-.15,-.1,0],[.05,.35,0]],0x61d8ed,.025);
- tube(g,[[.95,.35,0],[1.05,-.1,0],[1.1,-.55,0]],0x61d8ed,.025);
- callout(g,"EVAPORATION",[0,-.15,.1],[-.65,.1,.1],.9);callout(g,"CONDENSATION",[.85,.95,0],[.75,1.25,0],1.0);callout(g,"PRECIPITATION",[1.1,-.2,0],[1.25,-.5,0],.9);
+ // Water cycle: solar heating, evaporation, condensation, precipitation and collection/runoff.
+ sphere(g,.23,0xffc95e,-.92,.78,0);
+ const ground=new THREE.Mesh(new THREE.BoxGeometry(2.25,.16,.72),material(0x527c48));ground.position.set(.05,-.83,0);g.add(ground);
+ const ocean=new THREE.Mesh(new THREE.BoxGeometry(1.08,.22,.66),material(0x287fbd));ocean.position.set(-.48,-.66,.03);g.add(ocean);
+ // Mountain and land runoff.
+ const mountain=new THREE.Mesh(new THREE.ConeGeometry(.52,.86,4),material(0x8d9b83));mountain.position.set(.78,-.35,-.02);mountain.rotation.y=Math.PI/4;g.add(mountain);
+ const cloud=new THREE.Group();[[.28,.72,0],[.52,.82,0],[.78,.72,0],[.52,.64,0]].forEach(p=>sphere(cloud,.22,0xe8f1f6,...p,[1.25,.78,.9]));g.add(cloud);
+ tube(g,[[-.48,-.46,.18],[-.42,-.08,.18],[-.28,.28,.18],[-.10,.50,.18]],0x55d5ed,.028);
+ tube(g,[[.54,.48,.18],[.56,.18,.18],[.60,-.12,.18]],0x62b9ed,.025);
+ for(let i=0;i<5;i++){const x=.38+i*.10; tube(g,[[x,.35,.22],[x-.04,.16,.22],[x-.08,-.02,.22]],0x6db9ef,.012);}
+ tube(g,[[.98,-.48,.18],[.70,-.63,.18],[.28,-.68,.18],[-.12,-.68,.18]],0x55aee5,.025);
+ callout(g,"EVAPORATION",[-.32,-.10,.2],[-.90,.18,.35],.82);
+ callout(g,"CONDENSATION",[.52,.88,.10],[.65,1.28,.2],.88);
+ callout(g,"PRECIPITATION",[.72,.10,.22],[1.24,.12,.3],.88);
+ callout(g,"COLLECTION / RUNOFF",[.10,-.68,.22],[.28,-1.12,.35],1.12);
 }
 
 function makeModel(kind){const g=new THREE.Group();g.userData.arExperimentRoot=true;g.userData.kind=kind;if(kind==="atom")makeAtom(g);else if(kind==="circuit")makeCircuit(g);else if(kind==="magnetic")makeMagnetic(g);else if(kind==="refraction")makeRefraction(g);else if(kind==="cell")makeCell(g);else if(kind==="motor")makeMotor(g);else if(kind==="eye")makeEye(g);else if(kind==="molecule")makeMolecule(g);else if(kind==="ionic")makeIonic(g);else if(kind==="heart")makeHeart(g);else if(kind==="lungs")makeLungs(g);else if(kind==="water")makeWater(g);return g;}
