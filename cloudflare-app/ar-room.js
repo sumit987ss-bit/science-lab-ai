@@ -214,10 +214,41 @@ function makeMotor(g){
  callout(g,"COIL",[.25,.2,.15],[.55,.85,.15],.55);g.userData.kind="motor";
 }
 function makeEye(g){
- sphere(g,.72,0x8ecde8,0,0,0,[1.25,.82,.82]);sphere(g,.38,0x6ba8d5,-.48,0,.03,[.42,.72,.72]);
- sphere(g,.20,0x263c65,.72,0,0,[.55,.8,.8]);sphere(g,.105,0x8de4f2,-.72,0,.02,[.6,1,1]);
- callout(g,"CORNEA",[-.77,0,0],[-1.05,.65,.1],.62);callout(g,"IRIS",[-.58,.08,.2],[-.35,.85,.2],.48);
- callout(g,"LENS",[.02,.1,.5],[.35,.78,.5],.48);callout(g,"RETINA",[.68,0,0],[1.05,.65,0],.58);
+ // Anatomical sagittal cutaway: anterior structures face left, optic nerve exits posteriorly.
+ // The outer globe is a pale scleral shell; the near-side cutaway reveals the internal anatomy.
+ const sclera=new THREE.Mesh(new THREE.SphereGeometry(.78,64,48),material(0xe8edf0,{roughness:.28}));
+ sclera.scale.set(1.18,.92,.78);g.add(sclera);
+ // Inner choroid and retina are curved posterior linings, not floating discs.
+ const choroid=new THREE.Mesh(new THREE.SphereGeometry(.715,64,48,0,Math.PI*2,0,Math.PI),material(0x8f354b,{side:THREE.BackSide}));
+ choroid.scale.set(1.18,.92,.78);g.add(choroid);
+ const retina=new THREE.Mesh(new THREE.SphereGeometry(.685,64,48,0,Math.PI*2,0,Math.PI),material(0xe5a34d,{side:THREE.BackSide}));
+ retina.scale.set(1.18,.92,.78);g.add(retina);
+ // Vitreous humour fills the posterior cavity.
+ const vitreous=new THREE.Mesh(new THREE.SphereGeometry(.63,48,36),material(0x8bd5e8,{transparent:true,opacity:.22,side:THREE.DoubleSide}));
+ vitreous.scale.set(1.13,.84,.70);g.add(vitreous);
+ // Cornea: transparent curved anterior cap at the front of the eye.
+ const cornea=new THREE.Mesh(new THREE.SphereGeometry(.39,40,32,0,Math.PI*2,0,Math.PI),new THREE.MeshPhysicalMaterial({color:0x8ed9ed,transparent:true,opacity:.42,roughness:.08,clearcoat:1,side:THREE.DoubleSide}));
+ cornea.scale.set(.42,.78,.78);cornea.position.set(-.86,0,0);cornea.rotation.z=Math.PI/2;g.add(cornea);
+ // Iris forms a coloured ring around the pupil, immediately behind the cornea.
+ const iris=new THREE.Mesh(new THREE.TorusGeometry(.235,.075,16,64),material(0x4b8d78));
+ iris.position.set(-.57,0,0);iris.rotation.y=Math.PI/2;g.add(iris);
+ const pupil=new THREE.Mesh(new THREE.CircleGeometry(.17,48),material(0x101b2a,{roughness:.12}));
+ pupil.position.set(-.555,0,0);pupil.rotation.y=Math.PI/2;g.add(pupil);
+ // Biconvex crystalline lens behind iris/pupil.
+ const lens=new THREE.Mesh(new THREE.SphereGeometry(.25,48,32),material(0xc9e8ef,{transparent:true,opacity:.72,roughness:.12}));
+ lens.scale.set(.42,1,1);lens.position.set(-.30,0,0);g.add(lens);
+ // Optic nerve exits the posterior pole; macula/fovea shown on retina.
+ rod(g,[.77,0,0],[1.25,0,0],.13,0xe7c39a);
+ sphere(g,.055,0xf2c36f,.78,.12,.02,[1,.65,.55]);
+ // Suspensory ligaments between ciliary region and lens.
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;const y=Math.cos(a)*.30,z=Math.sin(a)*.30;tube(g,[[-.48,y,z],[-.39,y*.78,z*.78],[-.30,y*.55,z*.55]],0xd6d9b8,.009);}
+ callout(g,"CORNEA",[-1.02,.12,0],[-1.22,.70,.12],.66);
+ callout(g,"IRIS",[-.59,.23,.02],[-.52,.92,.1],.42);
+ callout(g,"PUPIL",[-.56,0,.18],[-.18,.78,.24],.48);
+ callout(g,"LENS",[-.30,.12,.20],[.12,.75,.22],.44);
+ callout(g,"RETINA",[.45,.43,.18],[.86,.84,.22],.58);
+ callout(g,"OPTIC NERVE",[1.08,-.04,.08],[1.35,-.52,.15],.82);
+ callout(g,"VITREOUS HUMOUR",[.12,-.30,.05],[.52,-.88,.15],.98);
 }
 function makeMolecule(g){
  const atom=(x,y,z,r,c)=>sphere(g,r,c,x,y,z);
