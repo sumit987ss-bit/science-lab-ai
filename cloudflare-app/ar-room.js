@@ -309,7 +309,16 @@ function makeIonic(g){
 }
 function makeHeart(g){
  // Anterior four-chamber teaching cutaway; viewer-left is anatomical right.
- // Blue marks deoxygenated blood; red marks oxygenated blood.
+ // A heart-shaped myocardium outline frames the four chambers; blue = deoxygenated,
+ // red = oxygenated blood. All proportions are schematic, not anatomical scale.
+ const outline=new THREE.Shape();
+ outline.moveTo(0,-1.18);
+ outline.bezierCurveTo(-.25,-.98,-.98,-.48,-.98,.24);
+ outline.bezierCurveTo(-.98,.85,-.42,1.05,0,.60);
+ outline.bezierCurveTo(.42,1.05,.98,.85,.98,.24);
+ outline.bezierCurveTo(.98,-.48,.25,-.98,0,-1.18);
+ const myocardium=new THREE.Mesh(new THREE.ExtrudeGeometry(outline,{depth:.24,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.05,bevelThickness:.05}),material(0x963c4b,{roughness:.65}));
+ myocardium.position.z=-.30;g.add(myocardium);
  const chamber=(x,y,sx,sy,color)=>sphere(g,.36,color,x,y,.08,[sx,sy,.72]);
  chamber(-.38,.42,.82,.76,0x397fd0);chamber(.38,.42,.82,.76,0xd94e55);
  chamber(-.37,-.30,.92,1.28,0x397fd0);chamber(.37,-.30,.92,1.28,0xd94e55);
@@ -326,14 +335,14 @@ function makeHeart(g){
  tube(g,[[.94,.20,0],[.72,.32,0],[.52,.40,0]],0xd94e55,.07);
  // Aorta leaves the left ventricle and arches to the systemic circulation.
  tube(g,[[.38,-.12,.02],[.42,.18,.02],[.48,.58,.02],[.42,.92,.02],[.18,1.22,.02],[-.12,1.20,.02],[-.22,.92,.02]],0xd94e55,.11);
- callout(g,"RIGHT ATRIUM",[-.43,.45,.30],[-1.10,.84,.35],.82);
- callout(g,"LEFT ATRIUM",[.43,.45,.30],[1.05,.84,.35],.74);
- callout(g,"RIGHT VENTRICLE",[-.38,-.30,.30],[-1.22,-.62,.35],.98);
- callout(g,"LEFT VENTRICLE",[.38,-.30,.30],[1.15,-.62,.35],.90);
- callout(g,"AORTA",[.30,1.15,.10],[.92,1.30,.24],.55);
- callout(g,"VENA CAVA",[-.48,1.02,.10],[-1.02,1.28,.24],.76);
- callout(g,"PULMONARY ARTERY",[-.62,.22,.12],[-1.30,.44,.28],1.05);
- callout(g,"PULMONARY VEINS",[.72,.50,.12],[1.28,.54,.28],.96);
+ callout(g,"RIGHT ATRIUM",[-.43,.45,.30],[-.90,.84,.35],.90);
+ callout(g,"LEFT ATRIUM",[.43,.45,.30],[.90,.84,.35],.86);
+ callout(g,"RIGHT VENTRICLE",[-.38,-.30,.30],[-.92,-.72,.35],1.00);
+ callout(g,"LEFT VENTRICLE",[.38,-.30,.30],[.92,-.72,.35],.96);
+ callout(g,"AORTA",[.30,1.15,.10],[.72,1.22,.24],.58);
+ callout(g,"VENA CAVA",[-.48,1.02,.10],[-.76,1.20,.24],.78);
+ callout(g,"PULMONARY ARTERY",[-.62,.22,.12],[-.90,.42,.28],1.02);
+ callout(g,"PULMONARY VEINS",[.72,.50,.12],[.92,.52,.28],.98);
 }
 function makeLungs(g){
  // Front view of respiratory system: trachea, branching bronchi, 3 right lobes,
