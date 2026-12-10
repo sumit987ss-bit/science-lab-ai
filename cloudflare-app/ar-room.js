@@ -134,18 +134,20 @@ function makeMagnetic(g){
   arrow([-.25,.045,depth],[-1,0,0]);
  }
 }function makeRefraction(g){
- // Parallel-sided glass slab. Ray enters from air, bends toward the normal,
- // exits bending away, and emerges parallel to the incident ray.
- const glassMat=new THREE.MeshPhysicalMaterial({color:0x75c9ef,transparent:true,opacity:.2,roughness:.08,metalness:0,side:THREE.DoubleSide});
+ // Parallel-sided rectangular glass slab with incident, refracted and emergent rays.
+ const glassMat=new THREE.MeshPhysicalMaterial({color:0x75c9ef,transparent:true,opacity:.18,roughness:.08,metalness:0,side:THREE.DoubleSide});
  const slab=new THREE.Mesh(new THREE.BoxGeometry(1.18,.9,.42),glassMat);g.add(slab);
  const edges=new THREE.LineSegments(new THREE.EdgesGeometry(slab.geometry),new THREE.LineBasicMaterial({color:0x8fe5ff}));g.add(edges);
- // Entry/exit faces are vertical: their normal is horizontal.
- tube(g,[[-1.22,.55,.28],[-.59,.24,.28]],0xffc95e,.018);
- tube(g,[[-.59,.24,.28],[.59,-.06,.28]],0xffc95e,.018);
- tube(g,[[.59,-.06,.28],[1.22,-.37,.28]],0xffc95e,.018);
+ // At each vertical face the normal is horizontal; the ray bends towards it on entry.
+ tube(g,[[-1.22,.55,.28],[-.59,.24,.28]],0xffc95e,.022);
+ tube(g,[[-.59,.24,.28],[.59,-.06,.28]],0xffc95e,.022);
+ tube(g,[[.59,-.06,.28],[1.22,-.37,.28]],0xffc95e,.022);
  const normal=(x)=>{const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,-.56,.32),new THREE.Vector3(x,.56,.32)]),new THREE.LineDashedMaterial({color:0xe7f5ff,dashSize:.06,gapSize:.04}));line.computeLineDistances();g.add(line);};
  normal(-.59);normal(.59);
- const tag=label("GLASS");tag.scale.set(.34,.17,1);tag.position.set(0,-.4,.24);g.add(tag);
+ callout(g,"GLASS SLAB",[0,.38,.20],[0,.90,.28],.92);
+ callout(g,"NORMAL",[-.59,.42,.32],[-.92,.88,.42],.62);
+ callout(g,"INCIDENT RAY",[-.92,.40,.28],[-1.34,.12,.40],.88);
+ callout(g,"EMERGENT RAY",[.92,-.22,.28],[1.32,-.62,.40],.92);
 }function makeCell(g){
  // Cutaway plant cell: rigid, rounded-rectangular cell wall with a visible
  // membrane and distinct organelles arranged in the cytoplasm.
@@ -214,29 +216,38 @@ function makeMagnetic(g){
  [-.48,-.28,.20],[-.35,-.48,.20],[-.08,-.58,.20],[.64,.59,.20],[.76,.58,.20],
  [.98,.31,.20],[.98,-.29,.20],[-.99,-.36,.20],[-.72,-.58,.20],[.50,-.59,.20]];
  ribosomes.forEach(p=>{const r=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),riboMat);r.position.set(...p);g.add(r);});
+ // Labels identify actual structures in this cutaway rather than decorative parts.
+ callout(g,"CELL WALL",[-1.08,.56,.20],[-1.42,.92,.30],.82);
+ callout(g,"CELL MEMBRANE",[-.99,-.52,.24],[-1.42,-.88,.32],1.08);
+ callout(g,"CYTOPLASM",[-.30,-.05,.24],[-.08,-.92,.32],.82);
+ callout(g,"NUCLEUS",[-.66,.27,.22],[-.88,.92,.30],.68);
+ callout(g,"LARGE VACUOLE",[.30,-.02,.22],[.62,.92,.30],.98);
+ callout(g,"CHLOROPLAST",[.91,.48,.20],[1.36,.60,.30],.92);
+ callout(g,"MITOCHONDRION",[-.17,.53,.22],[.38,1.18,.32],1.02);
 }
 
 function sphere(g,r,color,x,y,z,scale=[1,1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material(color));m.position.set(x,y,z);m.scale.set(...scale);g.add(m);return m;}
 function rod(g,a,b,r,color){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),16),material(color));m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(m);return m;}
 function makeMotor(g){
- // Simple DC motor: field magnet, rectangular armature coil, axle, split-ring commutator and brushes.
- const pole=(x,c,tag)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.34,1.02,.52),material(c));p.position.set(x,0,0);g.add(p);callout(g,tag,[x,0,.28],[x, .72,.48],.42);};
- pole(-.82,0xd94e55,"N");pole(.82,0x397fd0,"S");
- const coil=new THREE.Group();
+ // Simplified functional cutaway of a DC motor: field poles, rotating armature,
+ // axle, split-ring commutator and carbon brushes.
+ const pole=(x,c,tag)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.34,1.02,.52),material(c));p.position.set(x,0,0);g.add(p);callout(g,tag,[x,0,.28],[x,.72,.48],.48);};
+ pole(-.82,0xd94e55,"N POLE");pole(.82,0x397fd0,"S POLE");
+ const coil=new THREE.Group();g.add(coil);
  const pts=[[-.38,-.42,.18],[.38,-.42,.18],[.38,.42,.18],[-.38,.42,.18],[-.38,-.42,.18]];
- tube(g,pts,0xd99b48,.035);
- tube(g,[[-.38,-.42,-.18],[.38,-.42,-.18],[.38,.42,-.18],[-.38,.42,-.18],[-.38,-.42,-.18]],0xd99b48,.035);
+ tube(coil,pts,0xd99b48,.035);
+ tube(coil,[[-.38,-.42,-.18],[.38,-.42,-.18],[.38,.42,-.18],[-.38,.42,-.18],[-.38,-.42,-.18]],0xd99b48,.035);
  rod(g,[0,-.82,0],[0,.82,0],.045,0xcbd8e5);
- // Split-ring commutator: two copper half-rings around the axle.
+ // Split-ring commutator and brushes are mounted on the axle.
  const ring1=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,12,48,Math.PI),material(0xd98b45,{metalness:.7}));
  ring1.position.y=-.60;ring1.rotation.x=Math.PI/2;g.add(ring1);
  const ring2=ring1.clone();ring2.rotation.z=Math.PI;ring2.material=material(0xc97836,{metalness:.7});g.add(ring2);
- // Carbon brushes contact the two commutator halves.
  rod(g,[-.34,-.60,.18],[-.16,-.60,.18],.045,0x303943);
  rod(g,[.34,-.60,.18],[.16,-.60,.18],.045,0x303943);
- callout(g,"ARMATURE COIL",[.30,.35,.2],[.72,.86,.35],.86);
- callout(g,"SPLIT-RING COMMUTATOR",[0,-.62,.25],[.72,-.90,.35],1.18);
- callout(g,"BRUSHES",[-.25,-.60,.2],[-.78,-.90,.35],.62);
+ callout(g,"ARMATURE COIL",[.30,.35,.2],[.72,.86,.35],.88);
+ callout(g,"AXLE",[0,.78,.05],[.38,1.08,.22],.48);
+ callout(g,"SPLIT-RING COMMUTATOR",[0,-.62,.25],[.76,-.90,.35],1.22);
+ callout(g,"CARBON BRUSHES",[-.25,-.60,.2],[-.82,-.90,.35],.96);
  g.userData.kind="motor";g.userData.rotatingPart=coil;
 }
 function makeEye(g){
