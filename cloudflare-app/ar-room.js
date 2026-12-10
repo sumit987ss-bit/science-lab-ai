@@ -20,11 +20,16 @@ const catalogue={
 
 const material=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.42,metalness:.08,...extra});
 function label(text,color="#eaf7ff"){
- const c=document.createElement("canvas");c.width=768;c.height=160;const ctx=c.getContext("2d");
- ctx.clearRect(0,0,768,160);ctx.font="800 46px Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";ctx.lineWidth=7;ctx.strokeStyle="rgba(3,15,28,.95)";ctx.strokeText(text,384,82,710);ctx.fillStyle="#ffffff";ctx.fillText(text,384,82,710);
- const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
- const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false}));
- sprite.scale.set(1.18,.25,1);sprite.userData.isLabel=true;sprite.renderOrder=2;return sprite;
+ const c=document.createElement("canvas");c.width=1024;c.height=256;const ctx=c.getContext("2d");
+ ctx.clearRect(0,0,c.width,c.height);
+ const pad=18,r=30,w=c.width-pad*2,h=c.height-pad*2;
+ ctx.beginPath();ctx.moveTo(pad+r,pad);ctx.arcTo(pad+w,pad,pad+w,pad+h,r);ctx.arcTo(pad+w,pad+h,pad,pad+h,r);ctx.arcTo(pad,pad+h,pad,pad,r);ctx.arcTo(pad,pad,pad+w,pad,r);ctx.closePath();
+ ctx.fillStyle="rgba(4,20,36,.94)";ctx.fill();ctx.strokeStyle="rgba(130,225,239,.95)";ctx.lineWidth=7;ctx.stroke();
+ let size=76;ctx.font=`800 ${size}px Arial,sans-serif`;while(ctx.measureText(text).width>c.width-100&&size>34){size-=3;ctx.font=`800 ${size}px Arial,sans-serif`;}
+ ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=color;ctx.shadowColor="rgba(0,0,0,.65)";ctx.shadowBlur=5;ctx.fillText(text,c.width/2,c.height/2);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));
+ sprite.scale.set(1.25,.31,1);sprite.userData.isLabel=true;sprite.renderOrder=20;return sprite;
 }
 function tube(group,points,color,r=.012){
  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
@@ -33,21 +38,30 @@ function tube(group,points,color,r=.012){
 }
 function callout(group,text,anchor,position,width=1.12){
  const a=new THREE.Vector3(...anchor),p=new THREE.Vector3(...position);
- const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,p]),new THREE.LineBasicMaterial({color:0x9bd9e8,transparent:true,opacity:.9,depthTest:true}));
- line.renderOrder=1;group.add(line);
- const dot=new THREE.Mesh(new THREE.SphereGeometry(.025,12,10),new THREE.MeshBasicMaterial({color:0x9bd9e8}));dot.position.copy(a);group.add(dot);
- const tag=label(text);tag.scale.set(width,width*.22,1);tag.position.copy(p);group.add(tag);return tag;
+ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,p]),new THREE.LineBasicMaterial({color:0x9bd9e8,transparent:true,opacity:1,depthTest:false}));
+ line.renderOrder=19;group.add(line);
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.028,14,10),new THREE.MeshBasicMaterial({color:0x9bd9e8,depthTest:false}));dot.position.copy(a);dot.renderOrder=19;group.add(dot);
+ const tag=label(text);const safeWidth=Math.max(width,.76);tag.scale.set(safeWidth,Math.max(.22,safeWidth*.25),1);tag.position.copy(p);group.add(tag);return tag;
 }
 function makeAtom(g){
- const pMat=material(0xe95761,{emissive:0x421014,emissiveIntensity:.12});
- const nMat=material(0x4b91db,{emissive:0x102b51,emissiveIntensity:.12});
- const eMat=material(0x54dfc2,{emissive:0x105546,emissiveIntensity:.16});
- const particle=(tag,mat,r,pos,labelSize)=>{const ball=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),mat);ball.position.set(...pos);g.add(ball);const textSprite=label(tag);textSprite.scale.set(labelSize,labelSize*.34,1);textSprite.position.set(pos[0],pos[1]+r+.075,pos[2]);g.add(textSprite);};
- particle("p+",pMat,.17,[-.18,0,0],.29);particle("n",nMat,.17,[.18,0,0],.27);
- const shell=(radius,color)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.012,10,128),new THREE.MeshBasicMaterial({color}));g.add(ring);};
- const inner=.62,outer=1.18;shell(inner,0x86c9ff);shell(outer,0x7ce5ba);
- [[inner,0,0],[-inner,0,0]].forEach(pos=>particle("e-",eMat,.075,pos,.20));
- for(let i=0;i<8;i++){const angle=i*Math.PI/4;particle("e-",eMat,.075,[outer*Math.cos(angle),outer*Math.sin(angle),0],.20);}
+ // Bohr-style school diagram of carbon-12: 6 protons, 6 neutrons and 6 electrons (2,4).
+ // Shell circles are a teaching convention, not literal electron paths or measured orbital shapes.
+ const pMat=material(0xe95761),nMat=material(0x4b91db),eMat=material(0x54dfc2);
+ const nucleus=new THREE.Group();g.add(nucleus);
+ const nucleons=[];
+ for(let i=0;i<12;i++){
+  const phi=Math.acos(1-2*(i+.5)/12),theta=Math.PI*(1+Math.sqrt(5))*i;
+  nucleons.push([.19*Math.sin(phi)*Math.cos(theta),.19*Math.sin(phi)*Math.sin(theta),.19*Math.cos(phi)]);
+ }
+ nucleons.forEach((p,i)=>sphere(nucleus,.115,i<6?0xe95761:0x4b91db,...p));
+ const shell=(radius)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.012,10,96),new THREE.MeshBasicMaterial({color:0x78cce8}));ring.rotation.x=Math.PI/2;g.add(ring);};
+ shell(.48);shell(.88);
+ const electron=(angle,radius,y=0)=>{const e=sphere(g,.065,0x54dfc2,radius*Math.cos(angle),y,radius*Math.sin(angle));return e;};
+ electron(0,.48);electron(Math.PI,.48);
+ for(let i=0;i<4;i++)electron(i*Math.PI/2,.88);
+ callout(g,"CARBON-12 NUCLEUS",[0,.12,.12],[-.75,.68,.2],.98);
+ callout(g,"1st SHELL: 2 e⁻",[0,.48,.48],[.72,.78,.48],1.02);
+ callout(g,"2nd SHELL: 4 e⁻",[.62,0,.62],[1.05,-.55,.5],1.08);
 }
 function makeCircuit(g){
  const baseMat=material(0x18334a),copper=material(0xd98b45,{metalness:.78,roughness:.28}),metal=material(0xc4d1dc),batteryMat=material(0x397fc2),dark=material(0x1b2c3c);
@@ -226,52 +240,54 @@ function makeMotor(g){
  g.userData.kind="motor";g.userData.rotatingPart=coil;
 }
 function makeEye(g){
- // Anatomical sagittal cutaway: anterior structures face left, optic nerve exits posteriorly.
- // The outer globe is a pale scleral shell; the near-side cutaway reveals the internal anatomy.
- const sclera=new THREE.Mesh(new THREE.SphereGeometry(.78,64,48),material(0xe8edf0,{roughness:.28}));
+ // Sagittal cutaway: the near half is removed so internal structures remain visible.
+ const shellGeo=()=>new THREE.SphereGeometry(.78,64,48,Math.PI,Math.PI,0,Math.PI);
+ const sclera=new THREE.Mesh(shellGeo(),material(0xe8edf0,{roughness:.3,side:THREE.DoubleSide}));
  sclera.scale.set(1.18,.92,.78);g.add(sclera);
- // Inner choroid and retina are curved posterior linings, not floating discs.
- const choroid=new THREE.Mesh(new THREE.SphereGeometry(.715,64,48,0,Math.PI*2,0,Math.PI),material(0x8f354b,{side:THREE.BackSide}));
+ const choroid=new THREE.Mesh(new THREE.SphereGeometry(.72,64,48,Math.PI,Math.PI,0,Math.PI),material(0x8f354b,{side:THREE.DoubleSide}));
  choroid.scale.set(1.18,.92,.78);g.add(choroid);
- const retina=new THREE.Mesh(new THREE.SphereGeometry(.685,64,48,0,Math.PI*2,0,Math.PI),material(0xe5a34d,{side:THREE.BackSide}));
+ const retina=new THREE.Mesh(new THREE.SphereGeometry(.685,64,48,Math.PI,Math.PI,0,Math.PI),material(0xe5a34d,{side:THREE.DoubleSide}));
  retina.scale.set(1.18,.92,.78);g.add(retina);
- // Vitreous humour fills the posterior cavity.
- const vitreous=new THREE.Mesh(new THREE.SphereGeometry(.63,48,36),material(0x8bd5e8,{transparent:true,opacity:.22,side:THREE.DoubleSide}));
- vitreous.scale.set(1.13,.84,.70);g.add(vitreous);
- // Cornea: transparent curved anterior cap at the front of the eye.
- const cornea=new THREE.Mesh(new THREE.SphereGeometry(.39,40,32,0,Math.PI*2,0,Math.PI),new THREE.MeshPhysicalMaterial({color:0x8ed9ed,transparent:true,opacity:.42,roughness:.08,clearcoat:1,side:THREE.DoubleSide}));
- cornea.scale.set(.42,.78,.78);cornea.position.set(-.86,0,0);cornea.rotation.z=Math.PI/2;g.add(cornea);
- // Iris forms a coloured ring around the pupil, immediately behind the cornea.
- const iris=new THREE.Mesh(new THREE.TorusGeometry(.235,.075,16,64),material(0x4b8d78));
- iris.position.set(-.57,0,0);iris.rotation.y=Math.PI/2;g.add(iris);
- const pupil=new THREE.Mesh(new THREE.CircleGeometry(.17,48),material(0x101b2a,{roughness:.12}));
- pupil.position.set(-.555,0,0);pupil.rotation.y=Math.PI/2;g.add(pupil);
- // Biconvex crystalline lens behind iris/pupil.
- const lens=new THREE.Mesh(new THREE.SphereGeometry(.25,48,32),material(0xc9e8ef,{transparent:true,opacity:.72,roughness:.12}));
- lens.scale.set(.42,1,1);lens.position.set(-.30,0,0);g.add(lens);
- // Optic nerve exits the posterior pole; macula/fovea shown on retina.
- rod(g,[.77,0,0],[1.25,0,0],.13,0xe7c39a);
- sphere(g,.055,0xf2c36f,.78,.12,.02,[1,.65,.55]);
- // Suspensory ligaments between ciliary region and lens.
- for(let i=0;i<12;i++){const a=i*Math.PI/6;const y=Math.cos(a)*.30,z=Math.sin(a)*.30;tube(g,[[-.48,y,z],[-.39,y*.78,z*.78],[-.30,y*.55,z*.55]],0xd6d9b8,.009);}
- callout(g,"CORNEA",[-1.02,.12,0],[-1.22,.70,.12],.66);
- callout(g,"IRIS",[-.59,.23,.02],[-.52,.92,.1],.42);
- callout(g,"PUPIL",[-.56,0,.18],[-.18,.78,.24],.48);
- callout(g,"LENS",[-.30,.12,.20],[.12,.75,.22],.44);
- callout(g,"RETINA",[.45,.43,.18],[.86,.84,.22],.58);
- callout(g,"OPTIC NERVE",[1.08,-.04,.08],[1.35,-.52,.15],.82);
- callout(g,"VITREOUS HUMOUR",[.12,-.30,.05],[.52,-.88,.15],.98);
+ const vitreous=new THREE.Mesh(new THREE.SphereGeometry(.62,48,36),material(0x8bd5e8,{transparent:true,opacity:.20,side:THREE.DoubleSide}));
+ vitreous.scale.set(1.08,.82,.67);g.add(vitreous);
+ // Front of eye is x-negative. Transparent cornea, iris and pupil are shown in section.
+ const cornea=new THREE.Mesh(new THREE.SphereGeometry(.34,40,32,0,Math.PI*2,0,Math.PI),new THREE.MeshPhysicalMaterial({color:0x8ed9ed,transparent:true,opacity:.42,roughness:.08,clearcoat:1,side:THREE.DoubleSide}));
+ cornea.scale.set(.34,.76,.76);cornea.position.set(-.86,0,.02);cornea.rotation.z=Math.PI/2;g.add(cornea);
+ const iris=new THREE.Mesh(new THREE.TorusGeometry(.235,.065,16,64),material(0x4b8d78));iris.position.set(-.55,0,.10);iris.rotation.y=Math.PI/2;g.add(iris);
+ const pupil=new THREE.Mesh(new THREE.CircleGeometry(.16,48),material(0x101b2a));pupil.position.set(-.535,0,.18);pupil.rotation.y=Math.PI/2;g.add(pupil);
+ const lens=new THREE.Mesh(new THREE.SphereGeometry(.24,48,32),material(0xc9e8ef,{transparent:true,opacity:.78,roughness:.12}));
+ lens.scale.set(.48,1,1);lens.position.set(-.27,0,.12);g.add(lens);
+ // Ciliary body and suspensory ligaments.
+ const ciliary=new THREE.Mesh(new THREE.TorusGeometry(.31,.045,12,64),material(0xb48a5a));ciliary.position.set(-.28,0,.08);ciliary.rotation.y=Math.PI/2;g.add(ciliary);
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,y=Math.cos(a)*.30,z=.12+Math.sin(a)*.30;tube(g,[[-.47,y,z],[-.37,y*.78,z*.82],[-.28,y*.55,z*.65]],0xd6d9b8,.009);}
+ // Optic nerve exits posteriorly; fovea is a small region on the retina.
+ rod(g,[.78,0,-.02],[1.28,0,-.02],.13,0xe7c39a);
+ sphere(g,.055,0xf2c36f,.73,.10,.28,[1,.65,.55]);
+ callout(g,"CORNEA",[-1.02,.08,.12],[-1.28,.68,.24],.72);
+ callout(g,"IRIS",[-.58,.22,.20],[-.55,.92,.24],.48);
+ callout(g,"PUPIL",[-.54,0,.25],[-.12,.76,.28],.55);
+ callout(g,"LENS",[-.27,.10,.30],[.24,.76,.32],.52);
+ callout(g,"RETINA",[.42,.42,.12],[.94,.82,.22],.62);
+ callout(g,"OPTIC NERVE",[1.08,-.04,.02],[1.38,-.52,.18],.88);
+ callout(g,"VITREOUS HUMOUR",[.12,-.28,.26],[.52,-.88,.32],1.04);
 }
 function makeMolecule(g){
+ // Standard ball-and-stick teaching geometries: bent H2O, linear O2 and linear CO2.
  const atom=(x,y,z,r,c)=>sphere(g,r,c,x,y,z);
- // Water H2O
- atom(-.65,.2,0,.23,0xe34f62);atom(-.98,-.05,0,.13,0xf1f5f9);atom(-.32,-.05,0,.13,0xf1f5f9);
- rod(g,[-.82,.05,0],[-.69,.13,0],.045,0xd8e4ef);rod(g,[-.45,.05,0],[-.58,.13,0],.045,0xd8e4ef);
- callout(g,"WATER · H₂O",[-.65,.48,0],[-.65,.92,.1],.95);
- // CO2 linear molecule to the right
- atom(.55,.2,0,.20,0x424b59);atom(.12,.2,0,.15,0xe34f62);atom(.98,.2,0,.15,0xe34f62);
- rod(g,[.27,.2,0],[.4,.2,0],.045,0xd8e4ef);rod(g,[.70,.2,0],[.83,.2,0],.045,0xd8e4ef);
- callout(g,"CARBON DIOXIDE · CO₂",[.55,.45,0],[.55,.88,.1],1.15);
+ const bond=(a,b,r=.045)=>rod(g,a,b,r,0xd8e4ef);
+ // Water: H-O-H angle approximately 104.5 degrees.
+ atom(-.78,.18,0,.20,0xe34f62);atom(-.98,-.12,.04,.12,0xf1f5f9);atom(-.58,-.12,.04,.12,0xf1f5f9);
+ bond([-.91,.02,.02],[-.82,.08,.02]);bond([-.65,.02,.02],[-.73,.08,.02]);
+ callout(g,"WATER · H₂O",[-.78,.40,0],[-.78,.72,.18],.86);
+ // Oxygen molecule: two equal oxygen atoms joined by a double bond.
+ atom(.02,.12,0,.17,0xe34f62);atom(.38,.12,0,.17,0xe34f62);
+ bond([.16,.12,.02],[.24,.12,.02],.035);bond([.16,.12,.10],[.24,.12,.10],.025);
+ callout(g,"OXYGEN · O₂",[.20,.34,0],[.20,.70,.18],.82);
+ // Carbon dioxide: linear O=C=O with two double bonds.
+ atom(1.05,.12,0,.17,0x424b59);atom(.70,.12,0,.14,0xe34f62);atom(1.40,.12,0,.14,0xe34f62);
+ bond([.83,.12,.02],[.92,.12,.02],.035);bond([.83,.12,.10],[.92,.12,.10],.025);
+ bond([1.18,.12,.02],[1.27,.12,.02],.035);bond([1.18,.12,.10],[1.27,.12,.10],.025);
+ callout(g,"CARBON DIOXIDE · CO₂",[1.05,.35,0],[1.05,.72,.18],1.12);
 }
 function makeIonic(g){
  // Rock-salt (NaCl) structure: alternating Na+ and Cl- ions in a cubic lattice.
@@ -285,60 +301,79 @@ function makeIonic(g){
  callout(g,"ALTERNATING IONIC LATTICE",[.34,-.34,.34],[.70,-.78,.48],1.05);
 }
 function makeHeart(g){
- // Anterior cutaway of a four-chamber heart. Viewer-left is anatomical right.
- const chamber=(x,y,sx,sy,c)=>sphere(g,.34,c,x,y,.05,[sx,sy,.72]);
- chamber(-.38,.40,.92,.78,0x397fd0);chamber(.38,.40,.92,.78,0xd94e55);
- chamber(-.36,-.28,1.02,1.25,0x397fd0);chamber(.36,-.28,1.02,1.25,0xd94e55);
- rod(g,[0,.72,.20],[0,-.78,.20],.045,0xe8d6c4);
- rod(g,[-.42,.62,0],[-.52,1.22,0],.105,0x397fd0);
- rod(g,[-.40,-.55,0],[-.50,-1.08,0],.105,0x397fd0);
- tube(g,[[.35,.62,0],[.48,.95,0],[.48,1.18,0],[.25,1.32,0],[-.05,1.30,0]],0xd94e55,.105);
- rod(g,[.52,.50,0],[.95,.72,0],.075,0xd94e55);rod(g,[.52,.28,0],[.95,.10,0],.075,0xd94e55);
- tube(g,[[-.10,-.12,0],[-.28,.15,0],[-.48,.35,0],[-.85,.62,0]],0x4b9ed5,.09);
- callout(g,"RIGHT ATRIUM",[-.43,.45,.28],[-1.08,.86,.3],.78);
- callout(g,"LEFT ATRIUM",[.43,.45,.28],[1.02,.86,.3],.72);
- callout(g,"RIGHT VENTRICLE",[-.38,-.30,.30],[-1.18,-.64,.3],.95);
- callout(g,"LEFT VENTRICLE",[.38,-.30,.30],[1.12,-.64,.3],.88);
- callout(g,"AORTA",[.38,1.12,.10],[.90,1.30,.2],.50);
- callout(g,"VENA CAVA",[-.52,1.02,.10],[-1.02,1.30,.2],.72);
+ // Educational anterior cutaway. Viewer-left corresponds to anatomical right.
+ // Blue = deoxygenated blood; red = oxygenated blood.
+ const chamber=(x,y,sx,sy,color)=>sphere(g,.36,color,x,y,.08,[sx,sy,.72]);
+ chamber(-.38,.42,.82,.76,0x397fd0);chamber(.38,.42,.82,.76,0xd94e55);
+ chamber(-.37,-.30,.92,1.28,0x397fd0);chamber(.37,-.30,.92,1.28,0xd94e55);
+ // Septum separates the right and left sides; valve positions are shown between chambers.
+ rod(g,[0,.70,.18],[0,-.88,.18],.055,0xf3e4cf);
+ sphere(g,.10,0xe8d6c4,-.38,.02,.25,[1.25,.65,.55]);sphere(g,.10,0xe8d6c4,.38,.02,.25,[1.25,.65,.55]);
+ // Major vessels: venae cavae, pulmonary artery/veins and aorta.
+ tube(g,[[-.42,.65,0],[-.48,.95,0],[-.48,1.24,0]],0x397fd0,.10);
+ tube(g,[[-.36,-.70,0],[-.42,-.96,0],[-.42,-1.20,0]],0x397fd0,.10);
+ tube(g,[[.36,.65,0],[.48,.95,0],[.42,1.18,0],[.18,1.32,0],[-.08,1.28,0]],0xd94e55,.11);
+ tube(g,[[-.12,.82,.02],[-.42,1.00,.02],[-.70,1.12,.02]],0x397fd0,.085);
+ tube(g,[[.38,.50,0],[.68,.70,0],[.92,.76,0]],0xd94e55,.07);
+ tube(g,[[.38,.28,0],[.68,.10,0],[.92,.06,0]],0xd94e55,.07);
+ callout(g,"RIGHT ATRIUM",[-.43,.45,.30],[-1.10,.84,.35],.82);
+ callout(g,"LEFT ATRIUM",[.43,.45,.30],[1.05,.84,.35],.74);
+ callout(g,"RIGHT VENTRICLE",[-.38,-.30,.30],[-1.22,-.62,.35],.98);
+ callout(g,"LEFT VENTRICLE",[.38,-.30,.30],[1.15,-.62,.35],.90);
+ callout(g,"AORTA",[.30,1.15,.10],[.92,1.30,.24],.55);
+ callout(g,"VENA CAVA",[-.48,1.02,.10],[-1.02,1.28,.24],.76);
+ callout(g,"PULMONARY ARTERY",[-.42,.98,.10],[-1.28,.58,.28],1.05);
 }
 function makeLungs(g){
- // Respiratory tract: larynx, trachea, branching bronchi, lungs and domed diaphragm.
+ // Front view of respiratory system: trachea, branching bronchi, 3 right lobes,
+ // 2 left lobes, pleural outline and diaphragm. Lung lobes are schematic.
  const airway=material(0xe8c58a,{roughness:.5});
- const trachea=new THREE.Mesh(new THREE.CylinderGeometry(.085,.10,.72,24),airway);trachea.position.set(0,.65,0);g.add(trachea);
- for(let i=0;i<7;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.092,.012,8,32),material(0xf4dfb2));ring.position.set(0,.38+i*.09,0);g.add(ring);}
- sphere(g,.13,0xe8c58a,0,1.08,0,[.85,1.15,.8]);
- tube(g,[[0,.34,0],[-.18,.12,0],[-.38,-.02,0],[-.48,-.20,0]],0xe8c58a,.055);
- tube(g,[[0,.34,0],[.18,.12,0],[.38,-.02,0],[.48,-.20,0]],0xe8c58a,.055);
- for(const side of [-1,1])for(let i=0;i<3;i++){const y=-.20-i*.18;tube(g,[[side*.40,-.10,0],[side*.53,y,0],[side*.68,y-.10,0]],0xd7ad79,.025);}
- sphere(g,.48,0xd9828d,-.53,-.43,0,[.76,1.08,.72]);sphere(g,.48,0xd9828d,.53,-.43,0,[.76,1.08,.72]);
- tube(g,[[-.86,-.30,.28],[-.58,-.36,.30],[-.25,-.40,.28]],0xf5c0c2,.014);
- tube(g,[[-.86,-.57,.28],[-.58,-.61,.30],[-.25,-.64,.28]],0xf5c0c2,.014);
- tube(g,[[.25,-.46,.28],[.55,-.48,.30],[.86,-.50,.28]],0xf5c0c2,.014);
+ const trachea=new THREE.Mesh(new THREE.CylinderGeometry(.085,.10,.76,24),airway);trachea.position.set(0,.70,0);g.add(trachea);
+ for(let i=0;i<7;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.092,.012,8,32),material(0xf4dfb2));ring.position.set(0,.40+i*.09,0);g.add(ring);}
+ tube(g,[[0,.34,0],[-.18,.12,0],[-.38,-.02,0],[-.48,-.20,0]],0xe8c58a,.06);
+ tube(g,[[0,.34,0],[.18,.12,0],[.38,-.02,0],[.48,-.20,0]],0xe8c58a,.06);
+ for(const side of [-1,1])for(let i=0;i<3;i++){const y=-.20-i*.18;tube(g,[[side*.40,-.10,0],[side*.53,y,0],[side*.68,y-.10,0]],0xd7ad79,.024);}
+ // Right lung has three lobes; left lung has two and a cardiac notch.
+ sphere(g,.34,0xd9828d,-.56,-.22,0,[.88,1.08,.78]);
+ sphere(g,.34,0xd9828d,-.55,-.55,0,[.88,.92,.78]);
+ sphere(g,.34,0xd9828d,-.54,-.83,0,[.86,.72,.76]);
+ sphere(g,.36,0xd9828d,.55,-.34,0,[.88,1.12,.78]);
+ sphere(g,.36,0xd9828d,.55,-.72,0,[.84,.86,.76]);
+ // Fissures distinguish lobes.
+ tube(g,[[-.85,-.38,.25],[-.60,-.43,.28],[-.28,-.45,.22]],0xf5c0c2,.014);
+ tube(g,[[-.84,-.68,.24],[-.60,-.72,.27],[-.28,-.74,.22]],0xf5c0c2,.014);
+ tube(g,[[.28,-.50,.23],[.56,-.52,.27],[.84,-.50,.22]],0xf5c0c2,.014);
+ // Domed diaphragm below both lungs.
  const diaphragm=new THREE.Mesh(new THREE.SphereGeometry(.78,48,24,0,Math.PI*2,0,Math.PI/2),material(0xe6c36e,{side:THREE.DoubleSide}));
- diaphragm.scale.set(1.15,.34,.72);diaphragm.position.set(0,-.98,0);g.add(diaphragm);
- callout(g,"TRACHEA",[0,.72,.08],[-.70,1.08,.16],.62);
- callout(g,"BRONCHI",[-.36,-.02,.08],[-1.02,.20,.16],.60);
- callout(g,"RIGHT LUNG",[-.58,-.42,.20],[-1.12,-.62,.25],.72);
- callout(g,"LEFT LUNG",[.58,-.42,.20],[1.08,-.62,.25],.66);
- callout(g,"DIAPHRAGM",[0,-.96,.16],[.82,-1.18,.24],.82);
+ diaphragm.scale.set(1.15,.34,.72);diaphragm.position.set(0,-1.02,0);g.add(diaphragm);
+ // Alveolar inset: terminal bronchiole and a small grape-like cluster.
+ tube(g,[[.70,-.12,.12],[.88,-.20,.16],[1.02,-.30,.18]],0xd7ad79,.025);
+ for(let i=0;i<7;i++){const a=i*Math.PI*2/7;sphere(g,.065,0xe98d9a,1.04+Math.cos(a)*.10,-.32+Math.sin(a)*.10,.20);}
+ callout(g,"TRACHEA",[0,.76,.08],[-.70,1.12,.16],.66);
+ callout(g,"BRONCHI",[-.36,-.02,.08],[-1.02,.20,.16],.62);
+ callout(g,"RIGHT LUNG",[-.58,-.50,.20],[-1.15,-.66,.25],.76);
+ callout(g,"LEFT LUNG",[.58,-.52,.20],[1.08,-.66,.25],.70);
+ callout(g,"DIAPHRAGM",[0,-1.02,.16],[.82,-1.22,.24],.86);
+ callout(g,"ALVEOLI",[1.04,-.32,.25],[1.30,.12,.32],.62);
 }
 function makeWater(g){
- // Water cycle: solar heating, evaporation, condensation, precipitation and collection/runoff.
+ // Water cycle cross-section: solar heating, evaporation, condensation,
+ // precipitation, infiltration and surface runoff.
  sphere(g,.23,0xffc95e,-.92,.78,0);
  const ground=new THREE.Mesh(new THREE.BoxGeometry(2.25,.16,.72),material(0x527c48));ground.position.set(.05,-.83,0);g.add(ground);
  const ocean=new THREE.Mesh(new THREE.BoxGeometry(1.08,.22,.66),material(0x287fbd));ocean.position.set(-.48,-.66,.03);g.add(ocean);
- // Mountain and land runoff.
  const mountain=new THREE.Mesh(new THREE.ConeGeometry(.52,.86,4),material(0x8d9b83));mountain.position.set(.78,-.35,-.02);mountain.rotation.y=Math.PI/4;g.add(mountain);
  const cloud=new THREE.Group();[[.28,.72,0],[.52,.82,0],[.78,.72,0],[.52,.64,0]].forEach(p=>sphere(cloud,.22,0xe8f1f6,...p,[1.25,.78,.9]));g.add(cloud);
  tube(g,[[-.48,-.46,.18],[-.42,-.08,.18],[-.28,.28,.18],[-.10,.50,.18]],0x55d5ed,.028);
  tube(g,[[.54,.48,.18],[.56,.18,.18],[.60,-.12,.18]],0x62b9ed,.025);
- for(let i=0;i<5;i++){const x=.38+i*.10; tube(g,[[x,.35,.22],[x-.04,.16,.22],[x-.08,-.02,.22]],0x6db9ef,.012);}
+ for(let i=0;i<5;i++){const x=.38+i*.10;tube(g,[[x,.35,.22],[x-.04,.16,.22],[x-.08,-.02,.22]],0x6db9ef,.012);}
  tube(g,[[.98,-.48,.18],[.70,-.63,.18],[.28,-.68,.18],[-.12,-.68,.18]],0x55aee5,.025);
- callout(g,"EVAPORATION",[-.32,-.10,.2],[-.90,.18,.35],.82);
- callout(g,"CONDENSATION",[.52,.88,.10],[.65,1.28,.2],.88);
- callout(g,"PRECIPITATION",[.72,.10,.22],[1.24,.12,.3],.88);
- callout(g,"COLLECTION / RUNOFF",[.10,-.68,.22],[.28,-1.12,.35],1.12);
+ tube(g,[[.40,-.82,.22],[.36,-1.02,.22],[.32,-1.12,.22]],0x55aee5,.018);
+ callout(g,"EVAPORATION",[-.32,-.10,.2],[-.90,.18,.35],.86);
+ callout(g,"CONDENSATION",[.52,.88,.10],[.65,1.28,.2],.92);
+ callout(g,"PRECIPITATION",[.72,.10,.22],[1.24,.12,.3],.92);
+ callout(g,"COLLECTION / RUNOFF",[.10,-.68,.22],[.28,-1.18,.35],1.16);
+ callout(g,"INFILTRATION",[.36,-.96,.22],[-.42,-1.18,.35],.86);
 }
 
 function makeModel(kind){const g=new THREE.Group();g.userData.arExperimentRoot=true;g.userData.kind=kind;if(kind==="atom")makeAtom(g);else if(kind==="circuit")makeCircuit(g);else if(kind==="magnetic")makeMagnetic(g);else if(kind==="refraction")makeRefraction(g);else if(kind==="cell")makeCell(g);else if(kind==="motor")makeMotor(g);else if(kind==="eye")makeEye(g);else if(kind==="molecule")makeMolecule(g);else if(kind==="ionic")makeIonic(g);else if(kind==="heart")makeHeart(g);else if(kind==="lungs")makeLungs(g);else if(kind==="water")makeWater(g);return g;}
