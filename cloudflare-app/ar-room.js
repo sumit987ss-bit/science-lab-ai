@@ -8,8 +8,8 @@ const catalogue={
  magnetic:{title:"Magnetic Field Around a Bar Magnet",subject:"PHYSICS",grade:"Class 10",info:"Explore the poles and field lines of a bar magnet. Outside the magnet, field lines run from north to south.",facts:["Like poles repel and unlike poles attract.","Magnetic field lines form closed loops.","Field lines never cross one another."],kind:"magnetic"},
  refraction:{title:"Refraction Through a Glass Block",subject:"PHYSICS",grade:"Class 9",info:"A light ray changes direction as it passes between air and glass because its speed changes.",facts:["Light bends towards the normal when entering glass from air.","Light bends away from the normal when leaving glass.","For a parallel-sided block, the emergent ray is parallel to the incident ray."],kind:"refraction"},
  motor:{title:"Simple Electric Motor",subject:"PHYSICS",grade:"Class 10",info:"A current-carrying coil in a magnetic field experiences a turning effect. This simplified model shows the coil, magnet and axle.",facts:["A motor converts electrical energy into mechanical energy.","The magnetic force on opposite sides of the coil produces rotation.","The split-ring commutator reverses current every half-turn."],kind:"motor"},
- eye:{title:"Human Eye",subject:"PHYSICS",grade:"Class 10",info:"Explore the main parts of the human eye and how the eye lens focuses light onto the retina.",facts:["The cornea and eye lens refract incoming light.","The iris controls the size of the pupil.","The retina contains light-sensitive cells."],kind:"eye"},
- atom:{title:"Structure of an Atom",subject:"CHEMISTRY",grade:"Class 9",info:"A simplified atomic model. The nucleus contains protons and neutrons; electrons occupy regions around it. Electron paths are illustrative, not literal planetary orbits.",facts:["Protons carry positive charge and neutrons have no charge.","Electrons carry negative charge.","Most of an atom's volume is the electron cloud."],kind:"atom"},
+ eye:{title:"Human Eye — Anatomical Cutaway",subject:"PHYSICS",grade:"Class 10",info:"Study a sagittal cutaway of the human eye. Follow light through the cornea, pupil and lens to the retina; the optic nerve carries signals to the brain.",facts:["The cornea and eye lens refract incoming light.","The iris controls the size of the pupil.","The retina contains light-sensitive cells."],kind:"eye"},
+ atom:{title:"Carbon-12 Atom — Bohr Model",subject:"CHEMISTRY",grade:"Class 9",info:"A school-level Bohr diagram of carbon-12 with 6 protons, 6 neutrons and 6 electrons arranged 2,4. Shells are a simplified teaching representation, not literal electron paths.",facts:["Protons carry positive charge and neutrons have no charge.","Electrons carry negative charge.","Most of an atom's volume is the electron cloud."],kind:"atom"},
  molecule:{title:"Molecules and Chemical Bonds",subject:"CHEMISTRY",grade:"Classes 8–9",info:"Compare simple ball-and-stick models of water, oxygen and carbon dioxide molecules.",facts:["A molecule contains two or more atoms chemically bonded.","Water is H₂O; oxygen is O₂; carbon dioxide is CO₂.","Atoms share or transfer electrons when forming chemical bonds."],kind:"molecule"},
  ionic:{title:"Ionic Bonding: Sodium Chloride",subject:"CHEMISTRY",grade:"Class 10",info:"See how sodium transfers an electron to chlorine, forming oppositely charged ions that attract each other.",facts:["Sodium loses one electron to form Na⁺.","Chlorine gains one electron to form Cl⁻.","Electrostatic attraction holds the ionic lattice together."],kind:"ionic"},
  cell:{title:"Plant Cell: Structure and Organelles",subject:"BIOLOGY",grade:"Class 9",info:"Explore a simplified plant cell with a cell wall, cell membrane, cytoplasm, nucleus, chloroplasts and a large central vacuole.",facts:["The cell wall provides support and protection.","Chloroplasts contain chlorophyll for photosynthesis.","The nucleus contains genetic material and helps control cell activities."],kind:"cell"},
@@ -20,11 +20,16 @@ const catalogue={
 
 const material=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.42,metalness:.08,...extra});
 function label(text,color="#eaf7ff"){
- const c=document.createElement("canvas");c.width=768;c.height=160;const ctx=c.getContext("2d");
- ctx.clearRect(0,0,768,160);ctx.font="800 46px Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";ctx.lineWidth=7;ctx.strokeStyle="rgba(3,15,28,.95)";ctx.strokeText(text,384,82,710);ctx.fillStyle="#ffffff";ctx.fillText(text,384,82,710);
- const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
- const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false}));
- sprite.scale.set(1.18,.25,1);sprite.userData.isLabel=true;sprite.renderOrder=2;return sprite;
+ const c=document.createElement("canvas");c.width=1024;c.height=256;const ctx=c.getContext("2d");
+ ctx.clearRect(0,0,c.width,c.height);
+ const pad=18,r=30,w=c.width-pad*2,h=c.height-pad*2;
+ ctx.beginPath();ctx.moveTo(pad+r,pad);ctx.arcTo(pad+w,pad,pad+w,pad+h,r);ctx.arcTo(pad+w,pad+h,pad,pad+h,r);ctx.arcTo(pad,pad+h,pad,pad,r);ctx.arcTo(pad,pad,pad+w,pad,r);ctx.closePath();
+ ctx.fillStyle="rgba(4,20,36,.94)";ctx.fill();ctx.strokeStyle="rgba(130,225,239,.95)";ctx.lineWidth=7;ctx.stroke();
+ let size=76;ctx.font=`800 ${size}px Arial,sans-serif`;while(ctx.measureText(text).width>c.width-100&&size>34){size-=3;ctx.font=`800 ${size}px Arial,sans-serif`;}
+ ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=color;ctx.shadowColor="rgba(0,0,0,.65)";ctx.shadowBlur=5;ctx.fillText(text,c.width/2,c.height/2);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));
+ sprite.scale.set(1.25,.31,1);sprite.userData.isLabel=true;sprite.renderOrder=20;return sprite;
 }
 function tube(group,points,color,r=.012){
  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
@@ -33,50 +38,54 @@ function tube(group,points,color,r=.012){
 }
 function callout(group,text,anchor,position,width=1.12){
  const a=new THREE.Vector3(...anchor),p=new THREE.Vector3(...position);
- const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,p]),new THREE.LineBasicMaterial({color:0x9bd9e8,transparent:true,opacity:.9,depthTest:true}));
- line.renderOrder=1;group.add(line);
- const dot=new THREE.Mesh(new THREE.SphereGeometry(.025,12,10),new THREE.MeshBasicMaterial({color:0x9bd9e8}));dot.position.copy(a);group.add(dot);
- const tag=label(text);tag.scale.set(width,width*.22,1);tag.position.copy(p);group.add(tag);return tag;
+ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,p]),new THREE.LineBasicMaterial({color:0x9bd9e8,transparent:true,opacity:1,depthTest:false}));
+ line.renderOrder=19;group.add(line);
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.028,14,10),new THREE.MeshBasicMaterial({color:0x9bd9e8,depthTest:false}));dot.position.copy(a);dot.renderOrder=19;group.add(dot);
+ const tag=label(text);const safeWidth=Math.max(width,.52);tag.scale.set(safeWidth,Math.max(.19,safeWidth*.25),1);tag.position.copy(p);group.add(tag);return tag;
 }
 function makeAtom(g){
- const pMat=material(0xe95761,{emissive:0x421014,emissiveIntensity:.12});
- const nMat=material(0x4b91db,{emissive:0x102b51,emissiveIntensity:.12});
- const eMat=material(0x54dfc2,{emissive:0x105546,emissiveIntensity:.16});
- const particle=(tag,mat,r,pos,labelSize)=>{const ball=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),mat);ball.position.set(...pos);g.add(ball);const textSprite=label(tag);textSprite.scale.set(labelSize,labelSize*.34,1);textSprite.position.set(pos[0],pos[1]+r+.075,pos[2]);g.add(textSprite);};
- particle("p+",pMat,.17,[-.18,0,0],.29);particle("n",nMat,.17,[.18,0,0],.27);
- const shell=(radius,color)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.012,10,128),new THREE.MeshBasicMaterial({color}));g.add(ring);};
- const inner=.62,outer=1.18;shell(inner,0x86c9ff);shell(outer,0x7ce5ba);
- [[inner,0,0],[-inner,0,0]].forEach(pos=>particle("e-",eMat,.075,pos,.20));
- for(let i=0;i<8;i++){const angle=i*Math.PI/4;particle("e-",eMat,.075,[outer*Math.cos(angle),outer*Math.sin(angle),0],.20);}
+ // Bohr-style school diagram of carbon-12: 6 protons, 6 neutrons and 6 electrons (2,4).
+ // Shell circles are a teaching convention, not literal electron paths or measured orbital shapes.
+ const nucleus=new THREE.Group();g.add(nucleus);
+ const nucleons=[];
+ for(let i=0;i<12;i++){
+  const phi=Math.acos(1-2*(i+.5)/12),theta=Math.PI*(1+Math.sqrt(5))*i;
+  nucleons.push([.19*Math.sin(phi)*Math.cos(theta),.19*Math.sin(phi)*Math.sin(theta),.19*Math.cos(phi)]);
+ }
+ nucleons.forEach((p,i)=>sphere(nucleus,.115,i<6?0xe95761:0x4b91db,...p));
+ const shell=(radius)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.012,10,96),new THREE.MeshBasicMaterial({color:0x78cce8}));g.add(ring);};
+ shell(.48);shell(.88);
+ const electron=(angle,radius)=>sphere(g,.065,0x54dfc2,radius*Math.cos(angle),radius*Math.sin(angle),.02);
+ electron(0,.48);electron(Math.PI,.48);
+ for(let i=0;i<4;i++)electron(i*Math.PI/2,.88);
+ callout(g,"CARBON-12 NUCLEUS",[0,.12,.12],[-.75,.68,.2],.98);
+ callout(g,"1st SHELL: 2 e⁻",[0,.48,.48],[.42,.78,.48],.92);
+ callout(g,"2nd SHELL: 4 e⁻",[.62,0,.62],[.48,-.72,.5],1.02);
 }
 function makeCircuit(g){
  const baseMat=material(0x18334a),copper=material(0xd98b45,{metalness:.78,roughness:.28}),metal=material(0xc4d1dc),batteryMat=material(0x397fc2),dark=material(0x1b2c3c);
  const bulbGlass=new THREE.MeshPhysicalMaterial({color:0xffe8a6,emissive:0xffbd45,emissiveIntensity:.04,transparent:true,opacity:.58,roughness:.12});
  const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};
  const cyl=(rt,rb,h,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,28),m);o.position.set(x,y,z);g.add(o);return o;};
- // Compact board and three clearly separated, correctly connected components.
  box(2.35,.055,1.22,baseMat,0,-.035,0);
- // Cell on the left: raised positive terminal, lower negative terminal.
- cyl(.18,.18,.48,batteryMat,-.82,.26,0);
- cyl(.185,.185,.035,dark,-.82,.505,0);cyl(.065,.065,.07,copper,-.82,.55,0);
- box(.035,.10,.035,metal,-.82,.19,.205);box(.09,.025,.035,metal,-.82,.19,.205);
- box(.09,.025,.035,metal,-.82,.335,.205);
- // Key/switch in the middle, open by default.
+ // Cell and raised positive terminal.
+ cyl(.18,.18,.48,batteryMat,-.82,.26,0);cyl(.185,.185,.035,dark,-.82,.505,0);cyl(.065,.065,.07,copper,-.82,.55,0);
+ box(.035,.10,.035,metal,-.82,.19,.205);box(.09,.025,.035,metal,-.82,.19,.205);box(.09,.025,.035,metal,-.82,.335,.205);
+ // Working hinged key: when closed its metal arm touches both terminals.
  box(.45,.035,.30,material(0x28465e),0,.045,-.40);
- const terminalA=cyl(.055,.055,.075,copper,-.17,.115,-.40);
- const terminalB=cyl(.055,.055,.075,copper,.17,.115,-.40);
- const lever=new THREE.Mesh(new THREE.BoxGeometry(.34,.045,.055),metal);lever.position.set(-.09,.20,-.40);lever.rotation.z=-.18;g.add(lever);
+ cyl(.055,.055,.075,copper,-.17,.115,-.40);cyl(.055,.055,.075,copper,.17,.115,-.40);
+ const lever=new THREE.Group();lever.position.set(-.17,.15,-.40);g.add(lever);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.34,.045,.055),metal);arm.position.set(.17,0,0);lever.add(arm);
  const pivot=new THREE.Mesh(new THREE.SphereGeometry(.06,18,14),copper);pivot.position.set(-.17,.15,-.40);g.add(pivot);
- // Bulb at right: base, screw contacts and glass globe.
+ // Bulb, screw contact and filament.
  cyl(.15,.17,.10,dark,.82,.11,0);cyl(.105,.105,.19,metal,.82,.245,0);
  for(let i=0;i<3;i++)cyl(.11,.11,.018,copper,.82,.19+i*.05,0);
  const globe=new THREE.Mesh(new THREE.SphereGeometry(.17,28,24),bulbGlass);globe.position.set(.82,.47,0);g.add(globe);
  tube(g,[[.82,.32,0],[.77,.43,0],[.82,.52,0],[.87,.43,0]],0xd98b45,.012);
- // Closed series path: cell + -> key -> bulb -> cell -.
+ // Series wiring: cell positive -> key -> bulb -> cell negative.
  tube(g,[[-.82,.55,0],[-.82,.67,-.40],[-.17,.24,-.40]],0xe65d58,.022);
  tube(g,[[.17,.19,-.40],[.48,.23,-.40],[.82,.29,-.22],[.82,.29,0]],0xe65d58,.022);
  tube(g,[[.82,.29,0],[.82,.64,.54],[0,.64,.58],[-.82,.19,.205]],0x4f9be8,.022);
- // Small plain labels printed directly on component surfaces (no callout boxes).
  const componentText=(txt,pos,scale=.16)=>{
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");
   ctx.clearRect(0,0,512,128);ctx.font="bold 74px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#f4fbff";ctx.fillText(txt,256,66);
@@ -84,9 +93,7 @@ function makeCircuit(g){
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false}));
   sprite.scale.set(scale,scale*.25,1);sprite.position.set(...pos);sprite.renderOrder=2;g.add(sprite);
  };
- componentText("BATTERY",[-.82,.34,.21],.26);
- componentText("KEY",[0,.14,-.20],.18);
- componentText("BULB",[.82,.43,.18],.20);
+ callout(g,"BATTERY",[-.82,.34,.21],[-.62,.72,.34],.72);callout(g,"KEY",[0,.14,-.20],[0,.62,.34],.52);callout(g,"BULB",[.82,.43,.18],[.62,.72,.34],.56);
  const glow=new THREE.PointLight(0xffc35b,0,.9);glow.position.set(.82,.52,0);g.add(glow);
  g.userData={kind:"circuit",bulbMaterial:bulbGlass,bulbGlow:glow,lever,circuitOn:true};setCircuitState(true,g);
 }
@@ -96,7 +103,7 @@ function makeMagnetic(g){
  const north=new THREE.Mesh(new THREE.BoxGeometry(.75,.36,.4),material(0xd94e55));north.position.x=-.375;g.add(north);
  const south=new THREE.Mesh(new THREE.BoxGeometry(.75,.36,.4),material(0x397fd0));south.position.x=.375;g.add(south);
  // Pole labels sit directly on the front faces of their respective magnet halves.
- const poleTag=(txt,pos)=>{const t=label(txt);t.scale.set(.22,.13,1);t.position.set(...pos);g.add(t);};
+ const poleTag=(txt,pos)=>{const t=label(txt);t.scale.set(.34,.19,1);t.position.set(...pos);g.add(t);};
  poleTag("N",[-.38,0,.215]);poleTag("S",[.38,0,.215]);
  // Each field line is a complete closed loop: outside N -> S, inside S -> N.
  const arrow=(position,direction)=>{
@@ -120,18 +127,21 @@ function makeMagnetic(g){
   arrow([-.25,.045,depth],[-1,0,0]);
  }
 }function makeRefraction(g){
- // Parallel-sided glass slab. Ray enters from air, bends toward the normal,
- // exits bending away, and emerges parallel to the incident ray.
- const glassMat=new THREE.MeshPhysicalMaterial({color:0x75c9ef,transparent:true,opacity:.2,roughness:.08,metalness:0,side:THREE.DoubleSide});
+ // Parallel-sided glass slab: ray bends towards the normal on entry and away on exit.
+ const glassMat=new THREE.MeshPhysicalMaterial({color:0x75c9ef,transparent:true,opacity:.18,roughness:.08,metalness:0,side:THREE.DoubleSide});
  const slab=new THREE.Mesh(new THREE.BoxGeometry(1.18,.9,.42),glassMat);g.add(slab);
  const edges=new THREE.LineSegments(new THREE.EdgesGeometry(slab.geometry),new THREE.LineBasicMaterial({color:0x8fe5ff}));g.add(edges);
- // Entry/exit faces are vertical: their normal is horizontal.
- tube(g,[[-1.22,.55,.28],[-.59,.24,.28]],0xffc95e,.018);
- tube(g,[[-.59,.24,.28],[.59,-.06,.28]],0xffc95e,.018);
- tube(g,[[.59,-.06,.28],[1.22,-.37,.28]],0xffc95e,.018);
- const normal=(x)=>{const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,-.56,.32),new THREE.Vector3(x,.56,.32)]),new THREE.LineDashedMaterial({color:0xe7f5ff,dashSize:.06,gapSize:.04}));line.computeLineDistances();g.add(line);};
- normal(-.59);normal(.59);
- const tag=label("GLASS");tag.scale.set(.34,.17,1);tag.position.set(0,-.4,.24);g.add(tag);
+ // Incident 26°; refracted about 14°; emergent ray parallel to incident (schematic).
+ tube(g,[[-1.22,.55,.28],[-.59,.24,.28]],0xffc95e,.022);
+ tube(g,[[-.59,.24,.28],[.59,-.06,.28]],0xffc95e,.022);
+ tube(g,[[.59,-.06,.28],[1.22,-.37,.28]],0xffc95e,.022);
+ const normal=(x,y)=>{const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x-.34,y,.34),new THREE.Vector3(x+.34,y,.34)]),new THREE.LineDashedMaterial({color:0xe7f5ff,dashSize:.06,gapSize:.04}));line.computeLineDistances();g.add(line);};
+ // A normal is perpendicular to the vertical side face, hence horizontal here.
+ normal(-.59,.24);normal(.59,-.06);
+ callout(g,"GLASS SLAB",[0,.38,.20],[0,.90,.28],.92);
+ callout(g,"NORMAL",[-.59,.24,.34],[-.48,.72,.42],.58);
+ callout(g,"INCIDENT RAY",[-.92,.40,.28],[-.58,.10,.40],.82);
+ callout(g,"EMERGENT RAY",[.92,-.22,.28],[.58,-.62,.40],.84);
 }function makeCell(g){
  // Cutaway plant cell: rigid, rounded-rectangular cell wall with a visible
  // membrane and distinct organelles arranged in the cytoplasm.
@@ -200,78 +210,91 @@ function makeMagnetic(g){
  [-.48,-.28,.20],[-.35,-.48,.20],[-.08,-.58,.20],[.64,.59,.20],[.76,.58,.20],
  [.98,.31,.20],[.98,-.29,.20],[-.99,-.36,.20],[-.72,-.58,.20],[.50,-.59,.20]];
  ribosomes.forEach(p=>{const r=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),riboMat);r.position.set(...p);g.add(r);});
+ // Clear callouts for the major plant-cell structures.
+ callout(g,"CELL WALL",[-1.08,.56,.20],[-.62,1.02,.30],.82);
+ callout(g,"CELL MEMBRANE",[-.99,-.52,.24],[-.58,-.98,.32],1.00);
+ callout(g,"CYTOPLASM",[-.30,-.05,.24],[.30,-.98,.32],.76);
+ callout(g,"NUCLEUS",[-.66,.27,.22],[-.62,.72,.30],.62);
+ callout(g,"LARGE VACUOLE",[.30,-.02,.22],[.52,.72,.30],.88);
+ callout(g,"CHLOROPLAST",[.91,.48,.20],[.62,.36,.30],.82);
+ callout(g,"MITOCHONDRION",[-.17,.53,.22],[.36,1.02,.32],.92);
+
 }
 
 function sphere(g,r,color,x,y,z,scale=[1,1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material(color));m.position.set(x,y,z);m.scale.set(...scale);g.add(m);return m;}
 function rod(g,a,b,r,color){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),16),material(color));m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(m);return m;}
 function makeMotor(g){
- // Simple DC motor: field magnet, rectangular armature coil, axle, split-ring commutator and brushes.
- const pole=(x,c,tag)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.34,1.02,.52),material(c));p.position.set(x,0,0);g.add(p);callout(g,tag,[x,0,.28],[x, .72,.48],.42);};
- pole(-.82,0xd94e55,"N");pole(.82,0x397fd0,"S");
- const coil=new THREE.Group();
+ // Simplified functional cutaway of a DC motor: field poles, rotating armature,
+ // axle, split-ring commutator and carbon brushes.
+ const pole=(x,c,tag)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.34,1.02,.52),material(c));p.position.set(x,0,0);g.add(p);callout(g,tag,[x,0,.28],[x,.72,.48],.48);};
+ pole(-.82,0xd94e55,"N POLE");pole(.82,0x397fd0,"S POLE");
+ const coil=new THREE.Group();g.add(coil);
  const pts=[[-.38,-.42,.18],[.38,-.42,.18],[.38,.42,.18],[-.38,.42,.18],[-.38,-.42,.18]];
- tube(g,pts,0xd99b48,.035);
- tube(g,[[-.38,-.42,-.18],[.38,-.42,-.18],[.38,.42,-.18],[-.38,.42,-.18],[-.38,-.42,-.18]],0xd99b48,.035);
+ tube(coil,pts,0xd99b48,.035);
+ tube(coil,[[-.38,-.42,-.18],[.38,-.42,-.18],[.38,.42,-.18],[-.38,.42,-.18],[-.38,-.42,-.18]],0xd99b48,.035);
  rod(g,[0,-.82,0],[0,.82,0],.045,0xcbd8e5);
- // Split-ring commutator: two copper half-rings around the axle.
+ // Split-ring commutator and brushes are mounted on the axle.
  const ring1=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,12,48,Math.PI),material(0xd98b45,{metalness:.7}));
  ring1.position.y=-.60;ring1.rotation.x=Math.PI/2;g.add(ring1);
  const ring2=ring1.clone();ring2.rotation.z=Math.PI;ring2.material=material(0xc97836,{metalness:.7});g.add(ring2);
- // Carbon brushes contact the two commutator halves.
  rod(g,[-.34,-.60,.18],[-.16,-.60,.18],.045,0x303943);
  rod(g,[.34,-.60,.18],[.16,-.60,.18],.045,0x303943);
- callout(g,"ARMATURE COIL",[.30,.35,.2],[.72,.86,.35],.86);
- callout(g,"SPLIT-RING COMMUTATOR",[0,-.62,.25],[.72,-.90,.35],1.18);
- callout(g,"BRUSHES",[-.25,-.60,.2],[-.78,-.90,.35],.62);
+ callout(g,"ARMATURE COIL",[.30,.35,.2],[.72,.86,.35],.88);
+ callout(g,"AXLE",[0,.78,.05],[.38,1.08,.22],.48);
+ callout(g,"SPLIT-RING COMMUTATOR",[0,-.62,.25],[.48,-.82,.35],1.02);
+ callout(g,"CARBON BRUSHES",[-.25,-.60,.2],[-.48,-.82,.35],.90);
  g.userData.kind="motor";g.userData.rotatingPart=coil;
 }
 function makeEye(g){
- // Anatomical sagittal cutaway: anterior structures face left, optic nerve exits posteriorly.
- // The outer globe is a pale scleral shell; the near-side cutaway reveals the internal anatomy.
- const sclera=new THREE.Mesh(new THREE.SphereGeometry(.78,64,48),material(0xe8edf0,{roughness:.28}));
+ // Sagittal cutaway: the near half is removed so internal structures remain visible.
+ const shellGeo=()=>new THREE.SphereGeometry(.78,64,48,Math.PI,Math.PI,0,Math.PI);
+ const sclera=new THREE.Mesh(shellGeo(),material(0xe8edf0,{roughness:.3,side:THREE.DoubleSide}));
  sclera.scale.set(1.18,.92,.78);g.add(sclera);
- // Inner choroid and retina are curved posterior linings, not floating discs.
- const choroid=new THREE.Mesh(new THREE.SphereGeometry(.715,64,48,0,Math.PI*2,0,Math.PI),material(0x8f354b,{side:THREE.BackSide}));
+ const choroid=new THREE.Mesh(new THREE.SphereGeometry(.72,64,48,Math.PI,Math.PI,0,Math.PI),material(0x8f354b,{side:THREE.DoubleSide}));
  choroid.scale.set(1.18,.92,.78);g.add(choroid);
- const retina=new THREE.Mesh(new THREE.SphereGeometry(.685,64,48,0,Math.PI*2,0,Math.PI),material(0xe5a34d,{side:THREE.BackSide}));
+ const retina=new THREE.Mesh(new THREE.SphereGeometry(.685,64,48,Math.PI,Math.PI,0,Math.PI),material(0xe5a34d,{side:THREE.DoubleSide}));
  retina.scale.set(1.18,.92,.78);g.add(retina);
- // Vitreous humour fills the posterior cavity.
- const vitreous=new THREE.Mesh(new THREE.SphereGeometry(.63,48,36),material(0x8bd5e8,{transparent:true,opacity:.22,side:THREE.DoubleSide}));
- vitreous.scale.set(1.13,.84,.70);g.add(vitreous);
- // Cornea: transparent curved anterior cap at the front of the eye.
- const cornea=new THREE.Mesh(new THREE.SphereGeometry(.39,40,32,0,Math.PI*2,0,Math.PI),new THREE.MeshPhysicalMaterial({color:0x8ed9ed,transparent:true,opacity:.42,roughness:.08,clearcoat:1,side:THREE.DoubleSide}));
- cornea.scale.set(.42,.78,.78);cornea.position.set(-.86,0,0);cornea.rotation.z=Math.PI/2;g.add(cornea);
- // Iris forms a coloured ring around the pupil, immediately behind the cornea.
- const iris=new THREE.Mesh(new THREE.TorusGeometry(.235,.075,16,64),material(0x4b8d78));
- iris.position.set(-.57,0,0);iris.rotation.y=Math.PI/2;g.add(iris);
- const pupil=new THREE.Mesh(new THREE.CircleGeometry(.17,48),material(0x101b2a,{roughness:.12}));
- pupil.position.set(-.555,0,0);pupil.rotation.y=Math.PI/2;g.add(pupil);
- // Biconvex crystalline lens behind iris/pupil.
- const lens=new THREE.Mesh(new THREE.SphereGeometry(.25,48,32),material(0xc9e8ef,{transparent:true,opacity:.72,roughness:.12}));
- lens.scale.set(.42,1,1);lens.position.set(-.30,0,0);g.add(lens);
- // Optic nerve exits the posterior pole; macula/fovea shown on retina.
- rod(g,[.77,0,0],[1.25,0,0],.13,0xe7c39a);
- sphere(g,.055,0xf2c36f,.78,.12,.02,[1,.65,.55]);
- // Suspensory ligaments between ciliary region and lens.
- for(let i=0;i<12;i++){const a=i*Math.PI/6;const y=Math.cos(a)*.30,z=Math.sin(a)*.30;tube(g,[[-.48,y,z],[-.39,y*.78,z*.78],[-.30,y*.55,z*.55]],0xd6d9b8,.009);}
- callout(g,"CORNEA",[-1.02,.12,0],[-1.22,.70,.12],.66);
- callout(g,"IRIS",[-.59,.23,.02],[-.52,.92,.1],.42);
- callout(g,"PUPIL",[-.56,0,.18],[-.18,.78,.24],.48);
- callout(g,"LENS",[-.30,.12,.20],[.12,.75,.22],.44);
- callout(g,"RETINA",[.45,.43,.18],[.86,.84,.22],.58);
- callout(g,"OPTIC NERVE",[1.08,-.04,.08],[1.35,-.52,.15],.82);
- callout(g,"VITREOUS HUMOUR",[.12,-.30,.05],[.52,-.88,.15],.98);
+ const vitreous=new THREE.Mesh(new THREE.SphereGeometry(.62,48,36),material(0x8bd5e8,{transparent:true,opacity:.20,side:THREE.DoubleSide}));
+ vitreous.scale.set(1.08,.82,.67);g.add(vitreous);
+ // Front of eye is x-negative. Transparent cornea, iris and pupil are shown in section.
+ const cornea=new THREE.Mesh(new THREE.SphereGeometry(.34,40,32,0,Math.PI*2,0,Math.PI),new THREE.MeshPhysicalMaterial({color:0x8ed9ed,transparent:true,opacity:.42,roughness:.08,clearcoat:1,side:THREE.DoubleSide}));
+ cornea.scale.set(.34,.76,.76);cornea.position.set(-.86,0,.02);cornea.rotation.z=Math.PI/2;g.add(cornea);
+ const iris=new THREE.Mesh(new THREE.TorusGeometry(.235,.065,16,64),material(0x4b8d78));iris.position.set(-.55,0,.10);iris.rotation.y=Math.PI/2;g.add(iris);
+ const pupil=new THREE.Mesh(new THREE.CircleGeometry(.16,48),material(0x101b2a));pupil.position.set(-.535,0,.18);pupil.rotation.y=Math.PI/2;g.add(pupil);
+ const lens=new THREE.Mesh(new THREE.SphereGeometry(.24,48,32),material(0xc9e8ef,{transparent:true,opacity:.78,roughness:.12}));
+ lens.scale.set(.48,1,1);lens.position.set(-.27,0,.12);g.add(lens);
+ // Ciliary body and suspensory ligaments.
+ const ciliary=new THREE.Mesh(new THREE.TorusGeometry(.31,.045,12,64),material(0xb48a5a));ciliary.position.set(-.28,0,.08);ciliary.rotation.y=Math.PI/2;g.add(ciliary);
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,y=Math.cos(a)*.30,z=.12+Math.sin(a)*.30;tube(g,[[-.47,y,z],[-.37,y*.78,z*.82],[-.28,y*.55,z*.65]],0xd6d9b8,.009);}
+ // Optic nerve exits posteriorly; fovea is a small region on the retina.
+ rod(g,[.78,0,-.02],[1.28,0,-.02],.13,0xe7c39a);
+ sphere(g,.055,0xf2c36f,.73,.10,.28,[1,.65,.55]);
+ callout(g,"CORNEA",[-1.02,.08,.12],[-1.12,.58,.24],.72);
+ callout(g,"IRIS",[-.58,.22,.20],[-.72,.94,.24],.48);
+ callout(g,"PUPIL",[-.54,0,.25],[-.34,.76,.28],.55);
+ callout(g,"LENS",[-.27,.10,.30],[.32,.76,.32],.52);
+ callout(g,"RETINA",[.42,.42,.12],[.78,.88,.22],.62);
+ callout(g,"OPTIC NERVE",[1.08,-.04,.02],[1.02,-.54,.18],.88);
+ callout(g,"VITREOUS HUMOUR",[.12,-.28,.26],[.40,-.88,.32],1.04);
 }
 function makeMolecule(g){
+ // Ball-and-stick teaching models: bent H2O (~104.5°), O2 and linear CO2.
  const atom=(x,y,z,r,c)=>sphere(g,r,c,x,y,z);
- // Water H2O
- atom(-.65,.2,0,.23,0xe34f62);atom(-.98,-.05,0,.13,0xf1f5f9);atom(-.32,-.05,0,.13,0xf1f5f9);
- rod(g,[-.82,.05,0],[-.69,.13,0],.045,0xd8e4ef);rod(g,[-.45,.05,0],[-.58,.13,0],.045,0xd8e4ef);
- callout(g,"WATER · H₂O",[-.65,.48,0],[-.65,.92,.1],.95);
- // CO2 linear molecule to the right
- atom(.55,.2,0,.20,0x424b59);atom(.12,.2,0,.15,0xe34f62);atom(.98,.2,0,.15,0xe34f62);
- rod(g,[.27,.2,0],[.4,.2,0],.045,0xd8e4ef);rod(g,[.70,.2,0],[.83,.2,0],.045,0xd8e4ef);
- callout(g,"CARBON DIOXIDE · CO₂",[.55,.45,0],[.55,.88,.1],1.15);
+ const bond=(a,b,r=.045)=>rod(g,a,b,r,0xd8e4ef);
+ // Water: central oxygen with two hydrogens at 104.5°.
+ const O=[-.78,.18,0],H1=[-1.033,-.016,.02],H2=[-.527,-.016,.02];
+ atom(...O,.20,0xe34f62);atom(...H1,.12,0xf1f5f9);atom(...H2,.12,0xf1f5f9);
+ bond([-1.00,.01,.02],[-.91,.08,.02]);bond([-.65,.01,.02],[-.73,.08,.02]);
+ callout(g,"WATER · H₂O",[-.78,.42,0],[-.78,.72,.18],.86);
+ // Oxygen molecule: two oxygen atoms joined by a double bond.
+ atom(.02,.12,0,.17,0xe34f62);atom(.38,.12,0,.17,0xe34f62);
+ bond([.16,.12,.02],[.24,.12,.02],.035);bond([.16,.12,.10],[.24,.12,.10],.025);
+ callout(g,"OXYGEN · O₂",[.20,.34,0],[.18,.48,.18],.78);
+ // Carbon dioxide: linear O=C=O with two double bonds.
+ atom(1.05,.12,0,.17,0x424b59);atom(.70,.12,0,.14,0xe34f62);atom(1.40,.12,0,.14,0xe34f62);
+ bond([.83,.12,.02],[.92,.12,.02],.035);bond([.83,.12,.10],[.92,.12,.10],.025);
+ bond([1.18,.12,.02],[1.27,.12,.02],.035);bond([1.18,.12,.10],[1.27,.12,.10],.025);
+ callout(g,"CARBON DIOXIDE · CO₂",[1.05,.35,0],[.78,.96,.18],.98);
 }
 function makeIonic(g){
  // Rock-salt (NaCl) structure: alternating Na+ and Cl- ions in a cubic lattice.
@@ -282,73 +305,114 @@ function makeIonic(g){
  }
  callout(g,"Na⁺",[-.34,.34,.34],[-.82,.86,.48],.42);
  callout(g,"Cl⁻",[0,0,0],[.62,.74,.48],.42);
- callout(g,"ALTERNATING IONIC LATTICE",[.34,-.34,.34],[.70,-.78,.48],1.05);
+ callout(g,"ALTERNATING IONIC LATTICE",[.34,-.34,.34],[.42,-.72,.48],.98);
 }
 function makeHeart(g){
- // Anterior cutaway of a four-chamber heart. Viewer-left is anatomical right.
- const chamber=(x,y,sx,sy,c)=>sphere(g,.34,c,x,y,.05,[sx,sy,.72]);
- chamber(-.38,.40,.92,.78,0x397fd0);chamber(.38,.40,.92,.78,0xd94e55);
- chamber(-.36,-.28,1.02,1.25,0x397fd0);chamber(.36,-.28,1.02,1.25,0xd94e55);
- rod(g,[0,.72,.20],[0,-.78,.20],.045,0xe8d6c4);
- rod(g,[-.42,.62,0],[-.52,1.22,0],.105,0x397fd0);
- rod(g,[-.40,-.55,0],[-.50,-1.08,0],.105,0x397fd0);
- tube(g,[[.35,.62,0],[.48,.95,0],[.48,1.18,0],[.25,1.32,0],[-.05,1.30,0]],0xd94e55,.105);
- rod(g,[.52,.50,0],[.95,.72,0],.075,0xd94e55);rod(g,[.52,.28,0],[.95,.10,0],.075,0xd94e55);
- tube(g,[[-.10,-.12,0],[-.28,.15,0],[-.48,.35,0],[-.85,.62,0]],0x4b9ed5,.09);
- callout(g,"RIGHT ATRIUM",[-.43,.45,.28],[-1.08,.86,.3],.78);
- callout(g,"LEFT ATRIUM",[.43,.45,.28],[1.02,.86,.3],.72);
- callout(g,"RIGHT VENTRICLE",[-.38,-.30,.30],[-1.18,-.64,.3],.95);
- callout(g,"LEFT VENTRICLE",[.38,-.30,.30],[1.12,-.64,.3],.88);
- callout(g,"AORTA",[.38,1.12,.10],[.90,1.30,.2],.50);
- callout(g,"VENA CAVA",[-.52,1.02,.10],[-1.02,1.30,.2],.72);
+ // Anterior four-chamber teaching cutaway; viewer-left is anatomical right.
+ // A heart-shaped myocardium outline frames the four chambers; blue = deoxygenated,
+ // red = oxygenated blood. All proportions are schematic, not anatomical scale.
+ const outline=new THREE.Shape();
+ outline.moveTo(0,-1.18);
+ outline.bezierCurveTo(-.25,-.98,-.98,-.48,-.98,.24);
+ outline.bezierCurveTo(-.98,.85,-.42,1.05,0,.60);
+ outline.bezierCurveTo(.42,1.05,.98,.85,.98,.24);
+ outline.bezierCurveTo(.98,-.48,.25,-.98,0,-1.18);
+ const myocardium=new THREE.Mesh(new THREE.ExtrudeGeometry(outline,{depth:.24,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.05,bevelThickness:.05}),material(0x963c4b,{roughness:.65}));
+ myocardium.position.z=-.30;g.add(myocardium);
+ const borderPoints=outline.getPoints(80).map(p=>new THREE.Vector3(p.x,p.y,.38));
+ const borderCurve=new THREE.CatmullRomCurve3(borderPoints,true);
+ const myocardiumBorder=new THREE.Mesh(new THREE.TubeGeometry(borderCurve,120,.045,10,true),material(0xe17b83));
+ g.add(myocardiumBorder);
+ const chamber=(x,y,sx,sy,color)=>sphere(g,.36,color,x,y,.08,[sx,sy,.72]);
+ chamber(-.38,.42,.82,.76,0x397fd0);chamber(.38,.42,.82,.76,0xd94e55);
+ chamber(-.37,-.30,.92,1.28,0x397fd0);chamber(.37,-.30,.92,1.28,0xd94e55);
+ // Interventricular/interatrial septum and schematic AV valves.
+ rod(g,[0,.70,.18],[0,-.88,.18],.055,0xf3e4cf);
+ sphere(g,.10,0xe8d6c4,-.38,.02,.25,[1.25,.65,.55]);sphere(g,.10,0xe8d6c4,.38,.02,.25,[1.25,.65,.55]);
+ // Superior and inferior vena cava enter the right atrium.
+ tube(g,[[-.48,1.18,0],[-.48,.90,0],[-.48,.68,0],[-.43,.56,0]],0x397fd0,.10);
+ tube(g,[[-.70,-1.12,0],[-.70,-.72,0],[-.67,-.18,0],[-.55,.25,0],[-.45,.48,0]],0x397fd0,.09);
+ // Pulmonary artery leaves the right ventricle and carries blood to the lungs.
+ tube(g,[[-.38,-.55,.02],[-.38,-.18,.02],[-.48,.10,.02],[-.70,.32,.02],[-.94,.48,.02]],0x397fd0,.085);
+ // Pulmonary veins return oxygenated blood from lungs to the left atrium.
+ tube(g,[[.94,.56,0],[.72,.55,0],[.52,.50,0]],0xd94e55,.07);
+ tube(g,[[.94,.20,0],[.72,.32,0],[.52,.40,0]],0xd94e55,.07);
+ // Aorta leaves the left ventricle and arches to the systemic circulation.
+ tube(g,[[.38,-.12,.02],[.42,.18,.02],[.48,.58,.02],[.42,.92,.02],[.18,1.22,.02],[-.12,1.20,.02],[-.22,.92,.02]],0xd94e55,.11);
+ callout(g,"RIGHT ATRIUM",[-.43,.45,.30],[-.48,.72,.48],.88);
+ callout(g,"LEFT ATRIUM",[.43,.45,.30],[.48,.72,.48],.82);
+ callout(g,"RIGHT VENTRICLE",[-.38,-.30,.30],[-.50,-.68,.48],.96);
+ callout(g,"LEFT VENTRICLE",[.38,-.30,.30],[.50,-.68,.48],.94);
+ callout(g,"AORTA",[.30,1.15,.10],[.48,1.12,.48],.58);
+ callout(g,"VENA CAVA",[-.48,1.02,.10],[-.48,1.12,.48],.72);
+ callout(g,"PULMONARY ARTERY",[-.62,.22,.12],[-.50,.08,.48],.98);
+ callout(g,"PULMONARY VEINS",[.72,.50,.12],[.50,.08,.48],.92);
 }
 function makeLungs(g){
- // Respiratory tract: larynx, trachea, branching bronchi, lungs and domed diaphragm.
+ // Front view of respiratory system: trachea, branching bronchi, 3 right lobes,
+ // 2 left lobes, pleural outline and diaphragm. Lung lobes are schematic.
  const airway=material(0xe8c58a,{roughness:.5});
- const trachea=new THREE.Mesh(new THREE.CylinderGeometry(.085,.10,.72,24),airway);trachea.position.set(0,.65,0);g.add(trachea);
- for(let i=0;i<7;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.092,.012,8,32),material(0xf4dfb2));ring.position.set(0,.38+i*.09,0);g.add(ring);}
- sphere(g,.13,0xe8c58a,0,1.08,0,[.85,1.15,.8]);
- tube(g,[[0,.34,0],[-.18,.12,0],[-.38,-.02,0],[-.48,-.20,0]],0xe8c58a,.055);
- tube(g,[[0,.34,0],[.18,.12,0],[.38,-.02,0],[.48,-.20,0]],0xe8c58a,.055);
- for(const side of [-1,1])for(let i=0;i<3;i++){const y=-.20-i*.18;tube(g,[[side*.40,-.10,0],[side*.53,y,0],[side*.68,y-.10,0]],0xd7ad79,.025);}
- sphere(g,.48,0xd9828d,-.53,-.43,0,[.76,1.08,.72]);sphere(g,.48,0xd9828d,.53,-.43,0,[.76,1.08,.72]);
- tube(g,[[-.86,-.30,.28],[-.58,-.36,.30],[-.25,-.40,.28]],0xf5c0c2,.014);
- tube(g,[[-.86,-.57,.28],[-.58,-.61,.30],[-.25,-.64,.28]],0xf5c0c2,.014);
- tube(g,[[.25,-.46,.28],[.55,-.48,.30],[.86,-.50,.28]],0xf5c0c2,.014);
+ const trachea=new THREE.Mesh(new THREE.CylinderGeometry(.085,.10,.76,24),airway);trachea.position.set(0,.70,0);g.add(trachea);
+ for(let i=0;i<7;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.092,.012,8,32),material(0xf4dfb2));ring.position.set(0,.40+i*.09,0);g.add(ring);}
+ tube(g,[[0,.34,0],[-.18,.12,0],[-.38,-.02,0],[-.48,-.20,0]],0xe8c58a,.06);
+ tube(g,[[0,.34,0],[.18,.12,0],[.38,-.02,0],[.48,-.20,0]],0xe8c58a,.06);
+ for(const side of [-1,1])for(let i=0;i<3;i++){const y=-.20-i*.18;tube(g,[[side*.40,-.10,0],[side*.53,y,0],[side*.68,y-.10,0]],0xd7ad79,.024);}
+ // Right lung has three lobes; left lung has two and a cardiac notch.
+ sphere(g,.34,0xd9828d,-.56,-.22,0,[.88,1.08,.78]);
+ sphere(g,.34,0xd9828d,-.55,-.55,0,[.88,.92,.78]);
+ sphere(g,.34,0xd9828d,-.54,-.83,0,[.86,.72,.76]);
+ sphere(g,.36,0xd9828d,.55,-.34,0,[.88,1.12,.78]);
+ sphere(g,.36,0xd9828d,.55,-.72,0,[.84,.86,.76]);
+ // Fissures distinguish lobes.
+ tube(g,[[-.85,-.38,.25],[-.60,-.43,.28],[-.28,-.45,.22]],0xf5c0c2,.014);
+ tube(g,[[-.84,-.68,.24],[-.60,-.72,.27],[-.28,-.74,.22]],0xf5c0c2,.014);
+ tube(g,[[.28,-.50,.23],[.56,-.52,.27],[.84,-.50,.22]],0xf5c0c2,.014);
+ // Domed diaphragm below both lungs.
  const diaphragm=new THREE.Mesh(new THREE.SphereGeometry(.78,48,24,0,Math.PI*2,0,Math.PI/2),material(0xe6c36e,{side:THREE.DoubleSide}));
- diaphragm.scale.set(1.15,.34,.72);diaphragm.position.set(0,-.98,0);g.add(diaphragm);
- callout(g,"TRACHEA",[0,.72,.08],[-.70,1.08,.16],.62);
- callout(g,"BRONCHI",[-.36,-.02,.08],[-1.02,.20,.16],.60);
- callout(g,"RIGHT LUNG",[-.58,-.42,.20],[-1.12,-.62,.25],.72);
- callout(g,"LEFT LUNG",[.58,-.42,.20],[1.08,-.62,.25],.66);
- callout(g,"DIAPHRAGM",[0,-.96,.16],[.82,-1.18,.24],.82);
+ diaphragm.scale.set(1.15,.34,.72);diaphragm.position.set(0,-1.02,0);g.add(diaphragm);
+ // Alveolar inset: terminal bronchiole and a small grape-like cluster.
+ tube(g,[[.70,-.12,.12],[.88,-.20,.16],[1.02,-.30,.18]],0xd7ad79,.025);
+ for(let i=0;i<7;i++){const a=i*Math.PI*2/7;sphere(g,.065,0xe98d9a,1.04+Math.cos(a)*.10,-.32+Math.sin(a)*.10,.20);}
+ callout(g,"TRACHEA",[0,.76,.08],[-.38,1.02,.16],.62);
+ callout(g,"BRONCHI",[-.36,-.02,.08],[-.55,.24,.16],.58);
+ callout(g,"RIGHT LUNG",[-.58,-.50,.20],[-.52,-.56,.25],.70);
+ callout(g,"LEFT LUNG",[.58,-.52,.20],[.52,-.56,.25],.68);
+ callout(g,"DIAPHRAGM",[0,-1.02,.16],[.40,-1.02,.24],.80);
+ callout(g,"ALVEOLI",[1.04,-.32,.25],[.62,.12,.32],.62);
 }
 function makeWater(g){
- // Water cycle: solar heating, evaporation, condensation, precipitation and collection/runoff.
+ // Water cycle cross-section: solar heating, evaporation, condensation,
+ // precipitation, infiltration and surface runoff.
  sphere(g,.23,0xffc95e,-.92,.78,0);
  const ground=new THREE.Mesh(new THREE.BoxGeometry(2.25,.16,.72),material(0x527c48));ground.position.set(.05,-.83,0);g.add(ground);
  const ocean=new THREE.Mesh(new THREE.BoxGeometry(1.08,.22,.66),material(0x287fbd));ocean.position.set(-.48,-.66,.03);g.add(ocean);
- // Mountain and land runoff.
  const mountain=new THREE.Mesh(new THREE.ConeGeometry(.52,.86,4),material(0x8d9b83));mountain.position.set(.78,-.35,-.02);mountain.rotation.y=Math.PI/4;g.add(mountain);
  const cloud=new THREE.Group();[[.28,.72,0],[.52,.82,0],[.78,.72,0],[.52,.64,0]].forEach(p=>sphere(cloud,.22,0xe8f1f6,...p,[1.25,.78,.9]));g.add(cloud);
  tube(g,[[-.48,-.46,.18],[-.42,-.08,.18],[-.28,.28,.18],[-.10,.50,.18]],0x55d5ed,.028);
  tube(g,[[.54,.48,.18],[.56,.18,.18],[.60,-.12,.18]],0x62b9ed,.025);
- for(let i=0;i<5;i++){const x=.38+i*.10; tube(g,[[x,.35,.22],[x-.04,.16,.22],[x-.08,-.02,.22]],0x6db9ef,.012);}
+ for(let i=0;i<5;i++){const x=.38+i*.10;tube(g,[[x,.35,.22],[x-.04,.16,.22],[x-.08,-.02,.22]],0x6db9ef,.012);}
  tube(g,[[.98,-.48,.18],[.70,-.63,.18],[.28,-.68,.18],[-.12,-.68,.18]],0x55aee5,.025);
- callout(g,"EVAPORATION",[-.32,-.10,.2],[-.90,.18,.35],.82);
- callout(g,"CONDENSATION",[.52,.88,.10],[.65,1.28,.2],.88);
- callout(g,"PRECIPITATION",[.72,.10,.22],[1.24,.12,.3],.88);
- callout(g,"COLLECTION / RUNOFF",[.10,-.68,.22],[.28,-1.12,.35],1.12);
+ tube(g,[[.40,-.82,.22],[.36,-1.02,.22],[.32,-1.12,.22]],0x55aee5,.018);
+ callout(g,"EVAPORATION",[-.32,-.10,.2],[-.58,.22,.35],.82);
+ callout(g,"CONDENSATION",[.52,.88,.10],[.48,1.10,.2],.88);
+ callout(g,"PRECIPITATION",[.72,.10,.22],[.58,.22,.3],.86);
+ callout(g,"COLLECTION / RUNOFF",[.10,-.68,.22],[.42,-1.08,.35],1.00);
+ callout(g,"INFILTRATION",[.36,-.96,.22],[-.42,-.76,.35],.78);
 }
 
 function makeModel(kind){const g=new THREE.Group();g.userData.arExperimentRoot=true;g.userData.kind=kind;if(kind==="atom")makeAtom(g);else if(kind==="circuit")makeCircuit(g);else if(kind==="magnetic")makeMagnetic(g);else if(kind==="refraction")makeRefraction(g);else if(kind==="cell")makeCell(g);else if(kind==="motor")makeMotor(g);else if(kind==="eye")makeEye(g);else if(kind==="molecule")makeMolecule(g);else if(kind==="ionic")makeIonic(g);else if(kind==="heart")makeHeart(g);else if(kind==="lungs")makeLungs(g);else if(kind==="water")makeWater(g);return g;}
-function setCircuitState(on,target=model){if(!target||target.userData?.kind!=="circuit")return;target.userData.circuitOn=!!on;target.userData.bulbMaterial.emissiveIntensity=on?.95:.035;target.userData.bulbMaterial.emissive.setHex(on?0xffa92e:0x3b2b16);target.userData.bulbGlow.intensity=on?1.8:0;target.userData.lever.rotation.z=on?0:-.48;}
-function setup(){if(renderer&&renderer.domElement?.isConnected){stage.querySelectorAll("canvas").forEach((c,i)=>{if(c!==renderer.domElement)c.remove();});return;}stage.querySelectorAll("canvas").forEach(c=>c.remove());renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.setClearColor(0x000000,0);renderer.xr.enabled=true;renderer.domElement.dataset.arRenderer="primary";stage.appendChild(renderer.domElement);scene=new THREE.Scene();camera3d=new THREE.PerspectiveCamera(55,stage.clientWidth/stage.clientHeight,.01,30);scene.add(new THREE.HemisphereLight(0xffffff,0x34516b,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,3,2);scene.add(light);changeModel();renderer.setAnimationLoop(()=>renderer.render(scene,camera3d));window.addEventListener("resize",resize);window.addEventListener("orientationchange",()=>requestAnimationFrame(resize));}
+function animateModel(time=0){
+ if(model?.userData?.kind==="motor"&&model.userData.rotatingPart){
+  model.userData.rotatingPart.rotation.y=time*.0012;
+ }
+}
+function setCircuitState(on,target=model){if(!target||target.userData?.kind!=="circuit")return;target.userData.circuitOn=!!on;target.userData.bulbMaterial.emissiveIntensity=on?.95:.035;target.userData.bulbMaterial.emissive.setHex(on?0xffa92e:0x3b2b16);target.userData.bulbGlow.intensity=on?1.8:0;target.userData.lever.rotation.z=on?0:.55;}
+function setup(){if(renderer&&renderer.domElement?.isConnected){stage.querySelectorAll("canvas").forEach((c,i)=>{if(c!==renderer.domElement)c.remove();});return;}stage.querySelectorAll("canvas").forEach(c=>c.remove());renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.setClearColor(0x000000,0);renderer.xr.enabled=true;renderer.domElement.dataset.arRenderer="primary";stage.appendChild(renderer.domElement);scene=new THREE.Scene();camera3d=new THREE.PerspectiveCamera(55,stage.clientWidth/stage.clientHeight,.01,30);scene.add(new THREE.HemisphereLight(0xffffff,0x34516b,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,3,2);scene.add(light);changeModel();renderer.setAnimationLoop(time=>{animateModel(time);renderer.render(scene,camera3d);});window.addEventListener("resize",resize);window.addEventListener("orientationchange",()=>requestAnimationFrame(resize));}
 function resize(){if(!renderer||!stage)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(w,h,false);camera3d.aspect=w/h;camera3d.updateProjectionMatrix();}
 let activeSubject="physics";const modelSelect=$("#modelSelect");const subjectGroups=[...modelSelect.querySelectorAll("optgroup")];function filterGallery(subject){activeSubject=subject;document.querySelectorAll(".subject-tab").forEach(b=>b.classList.toggle("active",b.dataset.subject===subject));const selectedGroup=subjectGroups.find(group=>group.label.toLowerCase()===subject);modelSelect.replaceChildren();if(selectedGroup){modelSelect.appendChild(selectedGroup);const first=selectedGroup.querySelector("option");if(first){modelSelect.value=first.value;changeModel();}}}
-function changeModel(){if(!scene)return;scene.children.filter(o=>o.userData?.arExperimentRoot||o.name==="active-scientific-model").forEach(o=>{scene.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});});if(model&&model.parent)scene.remove(model);const id=$("#modelSelect").value,d=catalogue[id];model=makeModel(d.kind);model.name="active-scientific-model";scene.add(model);model.position.set(0,0,-2);model.scale.setScalar(.65);$("#modelTitle").textContent=d.title;$("#modelInfo").textContent=d.info;$("#modelMeta").textContent=d.subject+"  •  "+d.grade;$("#modelFacts").innerHTML=d.facts.map(x=>"<li>"+x+"</li>").join("");}
-async function startAR(){if(session){status.textContent="An AR session is already running. Exit it before starting another.";return;}setup();if(previewStream){previewStream.getTracks().forEach(t=>t.stop());previewStream=null;}previewMode=false;camera.pause();camera.srcObject=null;camera.style.display="none";document.body.classList.remove("preview-active");stage.style.background="transparent";if(scene&&model){scene.children.filter(o=>(o.userData?.arExperimentRoot||o.name==="active-scientific-model")&&o!==model).forEach(o=>{scene.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});});if(model.parent!==scene)scene.add(model);model.visible=true;}if(!navigator.xr){status.textContent="WebXR AR is unavailable in this browser. Try Camera Preview.";return;}try{if(!await navigator.xr.isSessionSupported("immersive-ar")){status.textContent="This device/browser does not support immersive AR. Try Camera Preview.";return;}session=await navigator.xr.requestSession("immersive-ar",{requiredFeatures:["hit-test"],optionalFeatures:["local-floor","dom-overlay"],domOverlay:{root:document.body}});let refType=null;for(const candidate of ["local-floor","local"]){try{await session.requestReferenceSpace(candidate);refType=candidate;break;}catch(_){}}if(!refType)throw new Error("No supported local reference space was found.");renderer.xr.setReferenceSpaceType(refType);await renderer.xr.setSession(session);if(model){model.visible=true;model.position.set(0,0,-1.5);model.rotation.set(0,0,0);model.scale.setScalar(.65);}renderer.setClearColor(0x000000,0);refSpace=renderer.xr.getReferenceSpace();if(!refSpace)throw new Error("Three.js could not access the active AR reference space.");const viewer=await session.requestReferenceSpace("viewer");hitSource=await session.requestHitTestSource({space:viewer});const reticle=new THREE.Mesh(new THREE.RingGeometry(.08,.11,32),new THREE.MeshBasicMaterial({color:0x70edbd,side:THREE.DoubleSide}));reticle.rotation.x=-Math.PI/2;reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);let placed=true;const controller=renderer.xr.getController(0);scene.add(controller);const raycaster=new THREE.Raycaster();controller.addEventListener("select",()=>{if(model?.userData.kind==="circuit"){raycaster.setFromXRController(controller);if(raycaster.intersectObject(model.userData.lever).length){setCircuitState(!model.userData.circuitOn,model);status.textContent=model.userData.circuitOn?"Switch closed: bulb ON.":"Switch open: bulb OFF.";return;}}if(reticle.visible&&!placed){model.position.setFromMatrixPosition(reticle.matrix);model.quaternion.setFromRotationMatrix(reticle.matrix);model.scale.setScalar(.65);model.visible=true;placed=true;reticle.visible=false;status.textContent="Model placed once. Move around it to observe different sides.";}});renderer.setAnimationLoop((time,frame)=>{if(frame&&hitSource){const hits=frame.getHitTestResults(hitSource);if(hits.length&&!placed){const pose=hits[0].getPose(refSpace);reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);}else reticle.visible=false;}renderer.render(scene,camera3d);});session.addEventListener("end",()=>{session=null;hitSource=null;refSpace=null;reticle.visible=false;scene.remove(reticle);scene.remove(controller);if(model)model.visible=true;document.body.classList.remove("ar-active");resize();renderer.setAnimationLoop(()=>renderer.render(scene,camera3d));status.textContent="AR session ended.";$("#stopAR").disabled=true;});$("#stopAR").disabled=false;$("#placeModel").disabled=false;$("#rotateModel").disabled=false;hint.hidden=true;document.body.classList.add("ar-active");resize();status.textContent="Model is visible immediately. Move around it to explore; use Rotate Model if needed.";}catch(e){if(session){try{await session.end();}catch(_){}session=null;}hitSource=null;refSpace=null;if(model)model.visible=true;document.body.classList.remove("ar-active");resize();status.textContent="Could not start true surface AR: "+(e.message||"AR setup failed")+". Camera Preview remains available.";}}
-async function startPreview(){setup();previewMode=true;try{previewStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});camera.srcObject=previewStream;await camera.play();document.body.classList.add("preview-active");camera.style.display="block";stage.style.background="transparent";hint.hidden=true;renderer.setAnimationLoop(()=>renderer.render(scene,camera3d));model.position.set(0,0,-2);status.textContent="Camera preview shows a draggable 3D model overlay; it does not automatically detect surfaces.";$("#placeModel").disabled=false;$("#rotateModel").disabled=false;$("#stopAR").disabled=false;}catch(e){status.textContent="Camera access was not granted. Allow camera permission and reload.";}}
+function changeModel(){if(!scene)return;scene.children.filter(o=>o.userData?.arExperimentRoot||o.name==="active-scientific-model").forEach(o=>{scene.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});});if(model&&model.parent)scene.remove(model);const id=$("#modelSelect").value,d=catalogue[id];model=makeModel(d.kind);model.name="active-scientific-model";scene.add(model);model.position.set(0,0,-2);model.scale.setScalar(.55);hint.hidden=true;$("#modelTitle").textContent=d.title;$("#modelInfo").textContent=d.info;$("#modelMeta").textContent=d.subject+"  •  "+d.grade;$("#modelFacts").innerHTML=d.facts.map(x=>"<li>"+x+"</li>").join("");}
+async function startAR(){if(session){status.textContent="An AR session is already running. Exit it before starting another.";return;}setup();if(previewStream){previewStream.getTracks().forEach(t=>t.stop());previewStream=null;}previewMode=false;camera.pause();camera.srcObject=null;camera.style.display="none";document.body.classList.remove("preview-active");stage.style.background="transparent";if(scene&&model){scene.children.filter(o=>(o.userData?.arExperimentRoot||o.name==="active-scientific-model")&&o!==model).forEach(o=>{scene.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});});if(model.parent!==scene)scene.add(model);model.visible=true;}if(!navigator.xr){status.textContent="WebXR AR is unavailable in this browser. Try Camera Preview.";return;}try{if(!await navigator.xr.isSessionSupported("immersive-ar")){status.textContent="This device/browser does not support immersive AR. Try Camera Preview.";return;}session=await navigator.xr.requestSession("immersive-ar",{requiredFeatures:["hit-test"],optionalFeatures:["local-floor","dom-overlay"],domOverlay:{root:document.body}});let refType=null;for(const candidate of ["local-floor","local"]){try{await session.requestReferenceSpace(candidate);refType=candidate;break;}catch(_){}}if(!refType)throw new Error("No supported local reference space was found.");renderer.xr.setReferenceSpaceType(refType);await renderer.xr.setSession(session);if(model){model.visible=true;model.position.set(0,0,-1.5);model.rotation.set(0,0,0);model.scale.setScalar(.55);}renderer.setClearColor(0x000000,0);refSpace=renderer.xr.getReferenceSpace();if(!refSpace)throw new Error("Three.js could not access the active AR reference space.");const viewer=await session.requestReferenceSpace("viewer");hitSource=await session.requestHitTestSource({space:viewer});const reticle=new THREE.Mesh(new THREE.RingGeometry(.08,.11,32),new THREE.MeshBasicMaterial({color:0x70edbd,side:THREE.DoubleSide}));reticle.rotation.x=-Math.PI/2;reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);let placed=true;const controller=renderer.xr.getController(0);scene.add(controller);const raycaster=new THREE.Raycaster();controller.addEventListener("select",()=>{if(model?.userData.kind==="circuit"){raycaster.setFromXRController(controller);if(raycaster.intersectObject(model.userData.lever).length){setCircuitState(!model.userData.circuitOn,model);status.textContent=model.userData.circuitOn?"Switch closed: bulb ON.":"Switch open: bulb OFF.";return;}}if(reticle.visible&&!placed){model.position.setFromMatrixPosition(reticle.matrix);model.quaternion.setFromRotationMatrix(reticle.matrix);model.scale.setScalar(.65);model.visible=true;placed=true;reticle.visible=false;status.textContent="Model placed once. Move around it to observe different sides.";}});renderer.setAnimationLoop((time,frame)=>{if(frame&&hitSource){const hits=frame.getHitTestResults(hitSource);if(hits.length&&!placed){const pose=hits[0].getPose(refSpace);reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);}else reticle.visible=false;}animateModel(time);renderer.render(scene,camera3d);});session.addEventListener("end",()=>{session=null;hitSource=null;refSpace=null;reticle.visible=false;scene.remove(reticle);scene.remove(controller);if(model)model.visible=true;document.body.classList.remove("ar-active");resize();renderer.setAnimationLoop(time=>{animateModel(time);renderer.render(scene,camera3d);});status.textContent="AR session ended.";$("#stopAR").disabled=true;});$("#stopAR").disabled=false;$("#placeModel").disabled=false;$("#rotateModel").disabled=false;hint.hidden=true;document.body.classList.add("ar-active");resize();status.textContent="Model is visible immediately. Move around it to explore; use Rotate Model if needed.";}catch(e){if(session){try{await session.end();}catch(_){}session=null;}hitSource=null;refSpace=null;if(model)model.visible=true;document.body.classList.remove("ar-active");resize();status.textContent="Could not start true surface AR: "+(e.message||"AR setup failed")+". Camera Preview remains available.";}}
+async function startPreview(){setup();previewMode=true;try{previewStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});camera.srcObject=previewStream;await camera.play();document.body.classList.add("preview-active");camera.style.display="block";stage.style.background="transparent";hint.hidden=true;renderer.setAnimationLoop(time=>{animateModel(time);renderer.render(scene,camera3d);});model.position.set(0,0,-2);status.textContent="Camera preview shows a draggable 3D model overlay; it does not automatically detect surfaces.";$("#placeModel").disabled=false;$("#rotateModel").disabled=false;$("#stopAR").disabled=false;}catch(e){status.textContent="Camera access was not granted. Allow camera permission and reload.";}}
 $("#modelSelect").addEventListener("change",changeModel);$("#startAR").addEventListener("click",startAR);$("#cameraMode").addEventListener("click",startPreview);$("#rotateModel").addEventListener("click",()=>{if(model)model.rotation.y+=Math.PI/4;});$("#placeModel").addEventListener("click",()=>{if(model){model.position.set(0,0,-2);model.rotation.set(0,0,0);status.textContent="Model reset to the view."; }});
 $("#stopAR").addEventListener("click",async()=>{if(session)await session.end();if(previewStream){previewStream.getTracks().forEach(t=>t.stop());previewStream=null;}camera.style.display="none";document.body.classList.remove("ar-active","preview-active");resize();previewMode=false;$("#stopAR").disabled=true;$("#placeModel").disabled=true;$("#rotateModel").disabled=true;hint.hidden=false;status.textContent="Experience ended.";});
 document.querySelectorAll(".subject-tab").forEach(b=>b.addEventListener("click",()=>filterGallery(b.dataset.subject)));filterGallery("physics");setup();renderer.domElement.style.touchAction="none";renderer.domElement.addEventListener("pointerdown",e=>{if(!previewMode&&!session)return;dragging=true;lastX=e.clientX;lastY=e.clientY;dragStartX=e.clientX;dragStartY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);});renderer.domElement.addEventListener("pointermove",e=>{if(!dragging||!model)return;model.rotation.y+=(e.clientX-lastX)*.009;model.rotation.x+=(e.clientY-lastY)*.006;lastX=e.clientX;lastY=e.clientY;});renderer.domElement.addEventListener("pointerup",e=>{if(dragging&&model?.userData.kind==="circuit"&&Math.hypot(e.clientX-dragStartX,e.clientY-dragStartY)<8&&!session){const r=renderer.domElement.getBoundingClientRect(),p=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(p,camera3d);if(ray.intersectObject(model.userData.lever).length)setCircuitState(!model.userData.circuitOn,model);}dragging=false;});renderer.domElement.addEventListener("pointercancel",()=>dragging=false);
