@@ -1,0 +1,35 @@
+name: AR Room scientific model validation
+on:
+  push:
+    branches: [scientific-ar-room-rebuild]
+    paths:
+      - "cloudflare-app/ar-room.js"
+      - "cloudflare-app/ar-room.html"
+      - ".github/workflows/ar-room-validation.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check AR JavaScript syntax
+        run: node --check cloudflare-app/ar-room.js
+      - name: Check all 12 models are registered in HTML and JavaScript
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const js = fs.readFileSync('cloudflare-app/ar-room.js', 'utf8');
+          const html = fs.readFileSync('cloudflare-app/ar-room.html', 'utf8');
+          const ids = ['circuit','magnetic','refraction','motor','eye','atom','molecule','ionic','cell','heart','lungs','water'];
+          for (const id of ids) {
+            if (!html.includes('value="' + id + '"')) throw new Error('Missing selector option: ' + id);
+            if (!js.includes('kind:"' + id + '"')) throw new Error('Missing catalogue entry: ' + id);
+            if (!js.includes('make' + id[0].toUpperCase() + id.slice(1) + '(g)')) throw new Error('Missing model builder: ' + id);
+          }
+          for (const token of ['CORNEA','RETINA','OPTIC NERVE','RIGHT ATRIUM','LEFT VENTRICLE','DIAPHRAGM','ALVEOLI','CELL WALL','CHLOROPLAST','Na⁺','Cl⁻','EVAPORATION','PRECIPITATION']) {
+            if (!js.includes(token)) throw new Error('Missing scientific label: ' + token);
+          }
+          console.log('All 12 model entries and key anatomical/scientific labels are present.');
+          NODE
