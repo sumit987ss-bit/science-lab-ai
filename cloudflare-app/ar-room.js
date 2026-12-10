@@ -289,12 +289,12 @@ function makeMolecule(g){
  // Oxygen molecule: two oxygen atoms joined by a double bond.
  atom(.02,.12,0,.17,0xe34f62);atom(.38,.12,0,.17,0xe34f62);
  bond([.16,.12,.02],[.24,.12,.02],.035);bond([.16,.12,.10],[.24,.12,.10],.025);
- callout(g,"OXYGEN · O₂",[.20,.34,0],[.20,.70,.18],.82);
+ callout(g,"OXYGEN · O₂",[.20,.34,0],[.18,.48,.18],.78);
  // Carbon dioxide: linear O=C=O with two double bonds.
  atom(1.05,.12,0,.17,0x424b59);atom(.70,.12,0,.14,0xe34f62);atom(1.40,.12,0,.14,0xe34f62);
  bond([.83,.12,.02],[.92,.12,.02],.035);bond([.83,.12,.10],[.92,.12,.10],.025);
  bond([1.18,.12,.02],[1.27,.12,.02],.035);bond([1.18,.12,.10],[1.27,.12,.10],.025);
- callout(g,"CARBON DIOXIDE · CO₂",[1.05,.35,0],[.78,.78,.18],1.02);
+ callout(g,"CARBON DIOXIDE · CO₂",[1.05,.35,0],[.78,.96,.18],.98);
 }
 function makeIonic(g){
  // Rock-salt (NaCl) structure: alternating Na+ and Cl- ions in a cubic lattice.
@@ -396,8 +396,8 @@ function makeWater(g){
  callout(g,"EVAPORATION",[-.32,-.10,.2],[-.58,.22,.35],.82);
  callout(g,"CONDENSATION",[.52,.88,.10],[.48,1.10,.2],.88);
  callout(g,"PRECIPITATION",[.72,.10,.22],[.58,.22,.3],.86);
- callout(g,"COLLECTION / RUNOFF",[.10,-.68,.22],[.42,-.86,.35],1.04);
- callout(g,"INFILTRATION",[.36,-.96,.22],[-.42,-.86,.35],.82);
+ callout(g,"COLLECTION / RUNOFF",[.10,-.68,.22],[.42,-1.08,.35],1.00);
+ callout(g,"INFILTRATION",[.36,-.96,.22],[-.42,-.76,.35],.78);
 }
 
 function makeModel(kind){const g=new THREE.Group();g.userData.arExperimentRoot=true;g.userData.kind=kind;if(kind==="atom")makeAtom(g);else if(kind==="circuit")makeCircuit(g);else if(kind==="magnetic")makeMagnetic(g);else if(kind==="refraction")makeRefraction(g);else if(kind==="cell")makeCell(g);else if(kind==="motor")makeMotor(g);else if(kind==="eye")makeEye(g);else if(kind==="molecule")makeMolecule(g);else if(kind==="ionic")makeIonic(g);else if(kind==="heart")makeHeart(g);else if(kind==="lungs")makeLungs(g);else if(kind==="water")makeWater(g);return g;}
