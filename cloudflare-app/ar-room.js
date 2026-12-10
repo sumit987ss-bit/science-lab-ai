@@ -106,6 +106,7 @@ function makeMagnetic(g){
  // Pole labels sit directly on the front faces of their respective magnet halves.
  const poleTag=(txt,pos)=>callout(g,txt==="N"?"NORTH POLE":"SOUTH POLE",pos,pos,.34);
  poleTag("N",[-.38,0,.215]);poleTag("S",[.38,0,.215]);
+ callout(g,"MAGNETIC FIELD LINES",[0,.70,.08],[0,.70,.08]);
  // Each field line is a complete closed loop: outside N -> S, inside S -> N.
  const arrow=(position,direction)=>{
   const head=new THREE.Mesh(new THREE.ConeGeometry(.026,.095,12),new THREE.MeshBasicMaterial({color:0xb8f4ff}));
@@ -201,6 +202,9 @@ function makeMagnetic(g){
   tube([[x-.13,y,.235],[x-.07,y+.035,.24],[x-.01,y-.035,.24],[x+.05,y+.035,.24],[x+.13,y,.235]],.012,0x8b4d35);
  });
  // Golgi apparatus: stacked flattened cisternae and budding vesicles.
+ for(let i=0;i<4;i++){const y=.55-i*.075;tube([[.02,y,.18],[.12,y+.035,.18],[.24,y+.02,.18],[.34,y-.02,.18]],.018,0xd49ab5);}
+ [[.02,.30,.19],[.34,.28,.19],[.18,.22,.19]].forEach(p=>{const v=new THREE.Mesh(new THREE.SphereGeometry(.035,14,10),material(0xd49ab5));v.position.set(...p);g.add(v);});
+ // Golgi apparatus: a stack of flattened curved cisternae with budding vesicles.
  for(let i=0;i<4;i++){const y=.55-i*.075;tube([[.02,y,.18],[.12,y+.035,.18],[.24,y+.02,.18],[.34,y-.02,.18]],.018,0xd49ab5);}
  [[.02,.30,.19],[.34,.28,.19],[.18,.22,.19]].forEach(p=>{const v=new THREE.Mesh(new THREE.SphereGeometry(.035,14,10),material(0xd49ab5));v.position.set(...p);g.add(v);});
  // Small lysosomes/vesicles in the cytoplasm.
@@ -425,7 +429,7 @@ function makeWater(g){
  callout(g,"INFILTRATION",[.36,-.96,.22],[-.42,-.76,.35],.78);
 }
 
-const partNotes={"LARGE CENTRAL VACUOLE":"Large fluid-filled compartment; the tonoplast is its surrounding membrane.","NUCLEOLUS":"Dense region inside the nucleus where ribosomal subunits begin to assemble.","ENDOPLASMIC RETICULUM":"Membrane network involved in protein and lipid synthesis and transport.","GOLGI APPARATUS":"Modifies, sorts and packages proteins and lipids.","TONOPLAST":"Membrane surrounding the central vacuole.","COLLECTION":"Water is stored in oceans, lakes, rivers and other surface reservoirs.",
+const partNotes={"MAGNETIC FIELD LINES":"Show the direction and relative pattern of the magnetic field; outside the magnet they run from north to south.","LARGE CENTRAL VACUOLE":"Large fluid-filled compartment; the tonoplast is its surrounding membrane.","NUCLEOLUS":"Dense region inside the nucleus where ribosomal subunits begin to assemble.","ENDOPLASMIC RETICULUM":"Membrane network involved in protein and lipid synthesis and transport.","GOLGI APPARATUS":"Modifies, sorts and packages proteins and lipids.","TONOPLAST":"Membrane surrounding the central vacuole.","COLLECTION":"Water is stored in oceans, lakes, rivers and other surface reservoirs.",
 "CORNEA":"Transparent curved front surface; refracts most incoming light.","AQUEOUS HUMOUR":"Clear fluid in the anterior chamber between cornea and lens.","IRIS":"Coloured muscular diaphragm that controls pupil size.","PUPIL":"Opening in the iris through which light enters.","CRYSTALLINE LENS":"Flexible transparent lens that focuses light on the retina.","CILIARY MUSCLE":"Changes lens curvature during accommodation.","SUSPENSORY LIGAMENTS":"Connect the lens to the ciliary body.","VITREOUS HUMOUR":"Transparent gel filling the chamber behind the lens.","RETINA":"Light-sensitive inner layer containing rods and cones.","CHOROID":"Vascular, pigmented layer between retina and sclera.","SCLERA":"Tough white outer coat that protects the eyeball.","FOVEA CENTRALIS":"Region of the retina for sharp detailed vision.","BLIND SPOT / OPTIC DISC":"Point where the optic nerve leaves; no photoreceptors here.","OPTIC NERVE":"Carries visual impulses from retina to brain.",
 "ELECTRIC CELL":"Source of electrical energy in the circuit.","PLUG KEY / SWITCH":"Opens or closes the conducting path.","ELECTRIC BULB":"Converts electrical energy mainly into light and heat.","CONNECTING WIRES":"Provide a conducting path for conventional current.",
 "NORTH POLE":"Outside a bar magnet, field lines emerge from the north pole.","SOUTH POLE":"Outside a bar magnet, field lines enter the south pole.","GLASS SLAB":"Parallel-sided transparent medium that refracts light.","NORMAL":"Line perpendicular to the surface at the point of incidence.","INCIDENT RAY":"Incoming light ray before it enters the glass.","REFRACTED RAY":"Light ray travelling inside the glass slab.","EMERGENT RAY":"Ray leaving the slab; parallel to the incident ray for parallel faces.",
