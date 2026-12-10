@@ -224,14 +224,7 @@ function makeMagnetic(g){
  callout(g,"LARGE VACUOLE",[.30,-.02,.22],[.62,.92,.30],.98);
  callout(g,"CHLOROPLAST",[.91,.48,.20],[1.36,.60,.30],.92);
  callout(g,"MITOCHONDRION",[-.17,.53,.22],[.38,1.18,.32],1.02);
- // Labels identify actual structures in this cutaway rather than decorative parts.
- callout(g,"CELL WALL",[-1.08,.56,.20],[-1.42,.92,.30],.82);
- callout(g,"CELL MEMBRANE",[-.99,-.52,.24],[-1.42,-.88,.32],1.08);
- callout(g,"CYTOPLASM",[-.30,-.05,.24],[-.08,-.92,.32],.82);
- callout(g,"NUCLEUS",[-.66,.27,.22],[-.88,.92,.30],.68);
- callout(g,"LARGE VACUOLE",[.30,-.02,.22],[.62,.92,.30],.98);
- callout(g,"CHLOROPLAST",[.91,.48,.20],[1.36,.60,.30],.92);
- callout(g,"MITOCHONDRION",[-.17,.53,.22],[.38,1.18,.32],1.02);
+
 }
 
 function sphere(g,r,color,x,y,z,scale=[1,1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material(color));m.position.set(x,y,z);m.scale.set(...scale);g.add(m);return m;}
