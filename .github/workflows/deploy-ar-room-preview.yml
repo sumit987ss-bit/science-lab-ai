@@ -39,8 +39,10 @@ jobs:
             if(!response || !response.ok()) throw new Error("AR Room page HTTP status: "+(response?.status()??"no response"));
             await page.locator("#modelSelect").waitFor();
             await page.waitForFunction(()=>document.querySelector("#stage canvas")!==null,{timeout:30000});
-            const models=["circuit","magnetic","refraction","motor","eye","atom","molecule","ionic","cell","heart","lungs","water"];
-            for(const id of models){
+            const groups={physics:["circuit","magnetic","refraction","motor","eye"],chemistry:["atom","molecule","ionic"],biology:["cell","heart","lungs","water"]};
+            for(const [subject,models] of Object.entries(groups)){
+              await page.locator('.subject-tab[data-subject="'+subject+'"]').click();
+              for(const id of models){
               await page.locator("#modelSelect").selectOption(id);
               await page.waitForTimeout(250);
               const title=await page.locator("#modelTitle").innerText();
@@ -51,6 +53,7 @@ jobs:
               console.log("PASS "+id+" — "+title);
               if(id==="eye") await page.screenshot({path:"ar-room-human-eye-preview.png",fullPage:true});
               if(id==="heart") await page.screenshot({path:"ar-room-heart-preview.png",fullPage:true});
+              }
             }
             console.log("PASS: all 12 models selected and rendered without browser errors.");
           } finally { await browser.close(); }
