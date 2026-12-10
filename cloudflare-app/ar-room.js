@@ -8,8 +8,8 @@ const catalogue={
  magnetic:{title:"Magnetic Field Around a Bar Magnet",subject:"PHYSICS",grade:"Class 10",info:"Explore the poles and field lines of a bar magnet. Outside the magnet, field lines run from north to south.",facts:["Like poles repel and unlike poles attract.","Magnetic field lines form closed loops.","Field lines never cross one another."],kind:"magnetic"},
  refraction:{title:"Refraction Through a Glass Block",subject:"PHYSICS",grade:"Class 9",info:"A light ray changes direction as it passes between air and glass because its speed changes.",facts:["Light bends towards the normal when entering glass from air.","Light bends away from the normal when leaving glass.","For a parallel-sided block, the emergent ray is parallel to the incident ray."],kind:"refraction"},
  motor:{title:"Simple Electric Motor",subject:"PHYSICS",grade:"Class 10",info:"A current-carrying coil in a magnetic field experiences a turning effect. This simplified model shows the coil, magnet and axle.",facts:["A motor converts electrical energy into mechanical energy.","The magnetic force on opposite sides of the coil produces rotation.","The split-ring commutator reverses current every half-turn."],kind:"motor"},
- eye:{title:"Human Eye",subject:"PHYSICS",grade:"Class 10",info:"Explore the main parts of the human eye and how the eye lens focuses light onto the retina.",facts:["The cornea and eye lens refract incoming light.","The iris controls the size of the pupil.","The retina contains light-sensitive cells."],kind:"eye"},
- atom:{title:"Structure of an Atom",subject:"CHEMISTRY",grade:"Class 9",info:"A simplified atomic model. The nucleus contains protons and neutrons; electrons occupy regions around it. Electron paths are illustrative, not literal planetary orbits.",facts:["Protons carry positive charge and neutrons have no charge.","Electrons carry negative charge.","Most of an atom's volume is the electron cloud."],kind:"atom"},
+ eye:{title:"Human Eye — Anatomical Cutaway",subject:"PHYSICS",grade:"Class 10",info:"Study a sagittal cutaway of the human eye. Follow light through the cornea, pupil and lens to the retina; the optic nerve carries signals to the brain.",facts:["The cornea and eye lens refract incoming light.","The iris controls the size of the pupil.","The retina contains light-sensitive cells."],kind:"eye"},
+ atom:{title:"Carbon-12 Atom — Bohr Model",subject:"CHEMISTRY",grade:"Class 9",info:"A school-level Bohr diagram of carbon-12 with 6 protons, 6 neutrons and 6 electrons arranged 2,4. Shells are a simplified teaching representation, not literal electron paths.",facts:["Protons carry positive charge and neutrons have no charge.","Electrons carry negative charge.","Most of an atom's volume is the electron cloud."],kind:"atom"},
  molecule:{title:"Molecules and Chemical Bonds",subject:"CHEMISTRY",grade:"Classes 8–9",info:"Compare simple ball-and-stick models of water, oxygen and carbon dioxide molecules.",facts:["A molecule contains two or more atoms chemically bonded.","Water is H₂O; oxygen is O₂; carbon dioxide is CO₂.","Atoms share or transfer electrons when forming chemical bonds."],kind:"molecule"},
  ionic:{title:"Ionic Bonding: Sodium Chloride",subject:"CHEMISTRY",grade:"Class 10",info:"See how sodium transfers an electron to chlorine, forming oppositely charged ions that attract each other.",facts:["Sodium loses one electron to form Na⁺.","Chlorine gains one electron to form Cl⁻.","Electrostatic attraction holds the ionic lattice together."],kind:"ionic"},
  cell:{title:"Plant Cell: Structure and Organelles",subject:"BIOLOGY",grade:"Class 9",info:"Explore a simplified plant cell with a cell wall, cell membrane, cytoplasm, nucleus, chloroplasts and a large central vacuole.",facts:["The cell wall provides support and protection.","Chloroplasts contain chlorophyll for photosynthesis.","The nucleus contains genetic material and helps control cell activities."],kind:"cell"},
@@ -216,6 +216,14 @@ function makeMagnetic(g){
  [-.48,-.28,.20],[-.35,-.48,.20],[-.08,-.58,.20],[.64,.59,.20],[.76,.58,.20],
  [.98,.31,.20],[.98,-.29,.20],[-.99,-.36,.20],[-.72,-.58,.20],[.50,-.59,.20]];
  ribosomes.forEach(p=>{const r=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),riboMat);r.position.set(...p);g.add(r);});
+ // Clear callouts for the major plant-cell structures.
+ callout(g,"CELL WALL",[-1.08,.56,.20],[-1.42,.92,.30],.82);
+ callout(g,"CELL MEMBRANE",[-.99,-.52,.24],[-1.42,-.88,.32],1.08);
+ callout(g,"CYTOPLASM",[-.30,-.05,.24],[-.08,-.92,.32],.82);
+ callout(g,"NUCLEUS",[-.66,.27,.22],[-.88,.92,.30],.68);
+ callout(g,"LARGE VACUOLE",[.30,-.02,.22],[.62,.92,.30],.98);
+ callout(g,"CHLOROPLAST",[.91,.48,.20],[1.36,.60,.30],.92);
+ callout(g,"MITOCHONDRION",[-.17,.53,.22],[.38,1.18,.32],1.02);
  // Labels identify actual structures in this cutaway rather than decorative parts.
  callout(g,"CELL WALL",[-1.08,.56,.20],[-1.42,.92,.30],.82);
  callout(g,"CELL MEMBRANE",[-.99,-.52,.24],[-1.42,-.88,.32],1.08);
