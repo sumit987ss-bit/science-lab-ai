@@ -96,7 +96,7 @@ function makeCircuit(g){
  };
  callout(g,"ELECTRIC CELL",[-.82,.34,.21],[-.62,.72,.34],.72);callout(g,"PLUG KEY / SWITCH",[0,.14,-.20],[0,.62,.34],.72);callout(g,"ELECTRIC BULB",[.82,.43,.18],[.62,.72,.34],.72);callout(g,"CONNECTING WIRES",[0,.64,.58],[0,.64,.58]);
  const glow=new THREE.PointLight(0xffc35b,0,.9);glow.position.set(.82,.52,0);g.add(glow);
- g.userData={kind:"circuit",bulbMaterial:bulbGlass,bulbGlow:glow,lever,circuitOn:true};setCircuitState(true,g);
+ g.userData={...g.userData,kind:"circuit",bulbMaterial:bulbGlass,bulbGlow:glow,lever,circuitOn:true};setCircuitState(true,g);
 }
 function makeMagnetic(g){
  // Bar magnet: red North pole on the left, blue South pole on the right.
