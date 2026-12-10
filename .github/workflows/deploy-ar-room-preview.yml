@@ -1,0 +1,66 @@
+name: Preview and browser-test scientific AR Room
+on:
+  push:
+    branches: [scientific-ar-room-rebuild]
+    paths:
+      - "cloudflare-app/**"
+      - ".github/workflows/deploy-ar-room-preview.yml"
+jobs:
+  preview-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy isolated Pages preview
+        working-directory: cloudflare-app
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 pages deploy . --project-name pocket-science-lab-v2 --branch scientific-ar-room-rebuild
+      - name: Install browser test dependencies
+        working-directory: cloudflare-app
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Render and inspect all 12 models
+        working-directory: cloudflare-app
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from "playwright";
+          const browser = await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
+          const errors=[];
+          try {
+            const page=await browser.newPage({viewport:{width:412,height:915},deviceScaleFactor:1});
+            page.on("pageerror",e=>errors.push(e.message));
+            page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
+            const response=await page.goto("https://scientific-ar-room-rebuild.pocket-science-lab-v2.pages.dev/ar-room.html",{waitUntil:"networkidle",timeout:60000});
+            if(!response || !response.ok()) throw new Error("AR Room page HTTP status: "+(response?.status()??"no response"));
+            await page.locator("#modelSelect").waitFor();
+            await page.waitForFunction(()=>document.querySelector("#stage canvas")!==null,{timeout:30000});
+            const models=["circuit","magnetic","refraction","motor","eye","atom","molecule","ionic","cell","heart","lungs","water"];
+            for(const id of models){
+              await page.locator("#modelSelect").selectOption(id);
+              await page.waitForTimeout(250);
+              const title=await page.locator("#modelTitle").innerText();
+              if(!title.trim()) throw new Error("No title for model "+id);
+              const canvas=await page.locator("#stage canvas").count();
+              if(canvas!==1) throw new Error("Expected one WebGL canvas for "+id+", found "+canvas);
+              if(errors.length) throw new Error("Browser errors while rendering "+id+": "+errors.join(" | "));
+              console.log("PASS "+id+" — "+title);
+              if(id==="eye") await page.screenshot({path:"ar-room-human-eye-preview.png",fullPage:true});
+              if(id==="heart") await page.screenshot({path:"ar-room-heart-preview.png",fullPage:true});
+            }
+            console.log("PASS: all 12 models selected and rendered without browser errors.");
+          } finally { await browser.close(); }
+          NODE
+      - name: Upload model review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scientific-ar-room-preview-screenshots
+          path: |
+            cloudflare-app/ar-room-human-eye-preview.png
+            cloudflare-app/ar-room-heart-preview.png
+          if-no-files-found: ignore
