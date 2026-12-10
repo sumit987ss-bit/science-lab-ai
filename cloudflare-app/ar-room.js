@@ -53,14 +53,14 @@ function makeAtom(g){
   nucleons.push([.19*Math.sin(phi)*Math.cos(theta),.19*Math.sin(phi)*Math.sin(theta),.19*Math.cos(phi)]);
  }
  nucleons.forEach((p,i)=>sphere(nucleus,.115,i<6?0xe95761:0x4b91db,...p));
- const shell=(radius)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.012,10,96),new THREE.MeshBasicMaterial({color:0x78cce8}));ring.rotation.x=Math.PI/2;g.add(ring);};
+ const shell=(radius)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.012,10,96),new THREE.MeshBasicMaterial({color:0x78cce8}));g.add(ring);};
  shell(.48);shell(.88);
- const electron=(angle,radius,y=0)=>{const e=sphere(g,.065,0x54dfc2,radius*Math.cos(angle),y,radius*Math.sin(angle));return e;};
+ const electron=(angle,radius)=>sphere(g,.065,0x54dfc2,radius*Math.cos(angle),radius*Math.sin(angle),.02);
  electron(0,.48);electron(Math.PI,.48);
  for(let i=0;i<4;i++)electron(i*Math.PI/2,.88);
  callout(g,"CARBON-12 NUCLEUS",[0,.12,.12],[-.75,.68,.2],.98);
- callout(g,"1st SHELL: 2 e⁻",[0,.48,.48],[.72,.78,.48],1.02);
- callout(g,"2nd SHELL: 4 e⁻",[.62,0,.62],[1.05,-.55,.5],1.08);
+ callout(g,"1st SHELL: 2 e⁻",[0,.48,.48],[.42,.78,.48],.92);
+ callout(g,"2nd SHELL: 4 e⁻",[.62,0,.62],[.48,-.72,.5],1.02);
 }
 function makeCircuit(g){
  const baseMat=material(0x18334a),copper=material(0xd98b45,{metalness:.78,roughness:.28}),metal=material(0xc4d1dc),batteryMat=material(0x397fc2),dark=material(0x1b2c3c);
@@ -93,7 +93,7 @@ function makeCircuit(g){
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false}));
   sprite.scale.set(scale,scale*.25,1);sprite.position.set(...pos);sprite.renderOrder=2;g.add(sprite);
  };
- componentText("BATTERY",[-.82,.34,.21],.26);componentText("KEY",[0,.14,-.20],.18);componentText("BULB",[.82,.43,.18],.20);
+ callout(g,"BATTERY",[-.82,.34,.21],[-.62,.72,.34],.72);callout(g,"KEY",[0,.14,-.20],[0,.62,.34],.52);callout(g,"BULB",[.82,.43,.18],[.62,.72,.34],.56);
  const glow=new THREE.PointLight(0xffc35b,0,.9);glow.position.set(.82,.52,0);g.add(glow);
  g.userData={kind:"circuit",bulbMaterial:bulbGlass,bulbGlow:glow,lever,circuitOn:true};setCircuitState(true,g);
 }
@@ -103,7 +103,7 @@ function makeMagnetic(g){
  const north=new THREE.Mesh(new THREE.BoxGeometry(.75,.36,.4),material(0xd94e55));north.position.x=-.375;g.add(north);
  const south=new THREE.Mesh(new THREE.BoxGeometry(.75,.36,.4),material(0x397fd0));south.position.x=.375;g.add(south);
  // Pole labels sit directly on the front faces of their respective magnet halves.
- const poleTag=(txt,pos)=>{const t=label(txt);t.scale.set(.22,.13,1);t.position.set(...pos);g.add(t);};
+ const poleTag=(txt,pos)=>{const t=label(txt);t.scale.set(.34,.19,1);t.position.set(...pos);g.add(t);};
  poleTag("N",[-.38,0,.215]);poleTag("S",[.38,0,.215]);
  // Each field line is a complete closed loop: outside N -> S, inside S -> N.
  const arrow=(position,direction)=>{
@@ -139,9 +139,9 @@ function makeMagnetic(g){
  // A normal is perpendicular to the vertical side face, hence horizontal here.
  normal(-.59,.24);normal(.59,-.06);
  callout(g,"GLASS SLAB",[0,.38,.20],[0,.90,.28],.92);
- callout(g,"NORMAL",[-.59,.24,.34],[-.92,.68,.42],.62);
- callout(g,"INCIDENT RAY",[-.92,.40,.28],[-1.34,.12,.40],.88);
- callout(g,"EMERGENT RAY",[.92,-.22,.28],[1.32,-.62,.40],.92);
+ callout(g,"NORMAL",[-.59,.24,.34],[-.48,.72,.42],.58);
+ callout(g,"INCIDENT RAY",[-.92,.40,.28],[-.58,.10,.40],.82);
+ callout(g,"EMERGENT RAY",[.92,-.22,.28],[.58,-.62,.40],.84);
 }function makeCell(g){
  // Cutaway plant cell: rigid, rounded-rectangular cell wall with a visible
  // membrane and distinct organelles arranged in the cytoplasm.
@@ -211,13 +211,13 @@ function makeMagnetic(g){
  [.98,.31,.20],[.98,-.29,.20],[-.99,-.36,.20],[-.72,-.58,.20],[.50,-.59,.20]];
  ribosomes.forEach(p=>{const r=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),riboMat);r.position.set(...p);g.add(r);});
  // Clear callouts for the major plant-cell structures.
- callout(g,"CELL WALL",[-1.08,.56,.20],[-1.42,.92,.30],.82);
- callout(g,"CELL MEMBRANE",[-.99,-.52,.24],[-1.42,-.88,.32],1.08);
- callout(g,"CYTOPLASM",[-.30,-.05,.24],[-.08,-.92,.32],.82);
- callout(g,"NUCLEUS",[-.66,.27,.22],[-.88,.92,.30],.68);
- callout(g,"LARGE VACUOLE",[.30,-.02,.22],[.62,.92,.30],.98);
- callout(g,"CHLOROPLAST",[.91,.48,.20],[1.36,.60,.30],.92);
- callout(g,"MITOCHONDRION",[-.17,.53,.22],[.38,1.18,.32],1.02);
+ callout(g,"CELL WALL",[-1.08,.56,.20],[-.62,1.02,.30],.82);
+ callout(g,"CELL MEMBRANE",[-.99,-.52,.24],[-.58,-.98,.32],1.00);
+ callout(g,"CYTOPLASM",[-.30,-.05,.24],[.30,-.98,.32],.76);
+ callout(g,"NUCLEUS",[-.66,.27,.22],[-.62,.72,.30],.62);
+ callout(g,"LARGE VACUOLE",[.30,-.02,.22],[.52,.72,.30],.88);
+ callout(g,"CHLOROPLAST",[.91,.48,.20],[.62,.36,.30],.82);
+ callout(g,"MITOCHONDRION",[-.17,.53,.22],[.36,1.02,.32],.92);
 
 }
 
@@ -241,8 +241,8 @@ function makeMotor(g){
  rod(g,[.34,-.60,.18],[.16,-.60,.18],.045,0x303943);
  callout(g,"ARMATURE COIL",[.30,.35,.2],[.72,.86,.35],.88);
  callout(g,"AXLE",[0,.78,.05],[.38,1.08,.22],.48);
- callout(g,"SPLIT-RING COMMUTATOR",[0,-.62,.25],[.76,-.90,.35],1.22);
- callout(g,"CARBON BRUSHES",[-.25,-.60,.2],[-.82,-.90,.35],.96);
+ callout(g,"SPLIT-RING COMMUTATOR",[0,-.62,.25],[.48,-.82,.35],1.02);
+ callout(g,"CARBON BRUSHES",[-.25,-.60,.2],[-.48,-.82,.35],.90);
  g.userData.kind="motor";g.userData.rotatingPart=coil;
 }
 function makeEye(g){
@@ -294,7 +294,7 @@ function makeMolecule(g){
  atom(1.05,.12,0,.17,0x424b59);atom(.70,.12,0,.14,0xe34f62);atom(1.40,.12,0,.14,0xe34f62);
  bond([.83,.12,.02],[.92,.12,.02],.035);bond([.83,.12,.10],[.92,.12,.10],.025);
  bond([1.18,.12,.02],[1.27,.12,.02],.035);bond([1.18,.12,.10],[1.27,.12,.10],.025);
- callout(g,"CARBON DIOXIDE · CO₂",[1.05,.35,0],[1.05,.72,.18],1.12);
+ callout(g,"CARBON DIOXIDE · CO₂",[1.05,.35,0],[.78,.78,.18],1.02);
 }
 function makeIonic(g){
  // Rock-salt (NaCl) structure: alternating Na+ and Cl- ions in a cubic lattice.
@@ -305,7 +305,7 @@ function makeIonic(g){
  }
  callout(g,"Na⁺",[-.34,.34,.34],[-.82,.86,.48],.42);
  callout(g,"Cl⁻",[0,0,0],[.62,.74,.48],.42);
- callout(g,"ALTERNATING IONIC LATTICE",[.34,-.34,.34],[.70,-.78,.48],1.05);
+ callout(g,"ALTERNATING IONIC LATTICE",[.34,-.34,.34],[.42,-.72,.48],.98);
 }
 function makeHeart(g){
  // Anterior four-chamber teaching cutaway; viewer-left is anatomical right.
@@ -373,12 +373,12 @@ function makeLungs(g){
  // Alveolar inset: terminal bronchiole and a small grape-like cluster.
  tube(g,[[.70,-.12,.12],[.88,-.20,.16],[1.02,-.30,.18]],0xd7ad79,.025);
  for(let i=0;i<7;i++){const a=i*Math.PI*2/7;sphere(g,.065,0xe98d9a,1.04+Math.cos(a)*.10,-.32+Math.sin(a)*.10,.20);}
- callout(g,"TRACHEA",[0,.76,.08],[-.70,1.12,.16],.66);
- callout(g,"BRONCHI",[-.36,-.02,.08],[-1.02,.20,.16],.62);
- callout(g,"RIGHT LUNG",[-.58,-.50,.20],[-1.15,-.66,.25],.76);
- callout(g,"LEFT LUNG",[.58,-.52,.20],[1.08,-.66,.25],.70);
- callout(g,"DIAPHRAGM",[0,-1.02,.16],[.82,-1.22,.24],.86);
- callout(g,"ALVEOLI",[1.04,-.32,.25],[1.30,.12,.32],.62);
+ callout(g,"TRACHEA",[0,.76,.08],[-.38,1.02,.16],.62);
+ callout(g,"BRONCHI",[-.36,-.02,.08],[-.55,.24,.16],.58);
+ callout(g,"RIGHT LUNG",[-.58,-.50,.20],[-.52,-.56,.25],.70);
+ callout(g,"LEFT LUNG",[.58,-.52,.20],[.52,-.56,.25],.68);
+ callout(g,"DIAPHRAGM",[0,-1.02,.16],[.40,-1.02,.24],.80);
+ callout(g,"ALVEOLI",[1.04,-.32,.25],[.62,.12,.32],.62);
 }
 function makeWater(g){
  // Water cycle cross-section: solar heating, evaporation, condensation,
@@ -393,11 +393,11 @@ function makeWater(g){
  for(let i=0;i<5;i++){const x=.38+i*.10;tube(g,[[x,.35,.22],[x-.04,.16,.22],[x-.08,-.02,.22]],0x6db9ef,.012);}
  tube(g,[[.98,-.48,.18],[.70,-.63,.18],[.28,-.68,.18],[-.12,-.68,.18]],0x55aee5,.025);
  tube(g,[[.40,-.82,.22],[.36,-1.02,.22],[.32,-1.12,.22]],0x55aee5,.018);
- callout(g,"EVAPORATION",[-.32,-.10,.2],[-.90,.18,.35],.86);
- callout(g,"CONDENSATION",[.52,.88,.10],[.65,1.28,.2],.92);
- callout(g,"PRECIPITATION",[.72,.10,.22],[1.24,.12,.3],.92);
- callout(g,"COLLECTION / RUNOFF",[.10,-.68,.22],[.28,-1.18,.35],1.16);
- callout(g,"INFILTRATION",[.36,-.96,.22],[-.42,-1.18,.35],.86);
+ callout(g,"EVAPORATION",[-.32,-.10,.2],[-.58,.22,.35],.82);
+ callout(g,"CONDENSATION",[.52,.88,.10],[.48,1.10,.2],.88);
+ callout(g,"PRECIPITATION",[.72,.10,.22],[.58,.22,.3],.86);
+ callout(g,"COLLECTION / RUNOFF",[.10,-.68,.22],[.42,-.86,.35],1.04);
+ callout(g,"INFILTRATION",[.36,-.96,.22],[-.42,-.86,.35],.82);
 }
 
 function makeModel(kind){const g=new THREE.Group();g.userData.arExperimentRoot=true;g.userData.kind=kind;if(kind==="atom")makeAtom(g);else if(kind==="circuit")makeCircuit(g);else if(kind==="magnetic")makeMagnetic(g);else if(kind==="refraction")makeRefraction(g);else if(kind==="cell")makeCell(g);else if(kind==="motor")makeMotor(g);else if(kind==="eye")makeEye(g);else if(kind==="molecule")makeMolecule(g);else if(kind==="ionic")makeIonic(g);else if(kind==="heart")makeHeart(g);else if(kind==="lungs")makeLungs(g);else if(kind==="water")makeWater(g);return g;}
