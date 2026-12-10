@@ -6,16 +6,16 @@ let renderer,scene,camera3d,model,session,hitSource,refSpace,previewStream,previ
 const catalogue={
  circuit:{title:"Electric Circuit",subject:"PHYSICS",grade:"Class 6",info:"A simple series circuit shows how a cell, switch, wires and bulb form a complete conducting path.",facts:["A closed circuit allows current to flow.","The cell transfers chemical energy to electrical energy.","The bulb converts electrical energy into light and heat."],kind:"circuit"},
  magnetic:{title:"Magnetic Field Around a Bar Magnet",subject:"PHYSICS",grade:"Class 10",info:"Explore the poles and field lines of a bar magnet. Outside the magnet, field lines run from north to south.",facts:["Like poles repel and unlike poles attract.","Magnetic field lines form closed loops.","Field lines never cross one another."],kind:"magnetic"},
- refraction:{title:"Refraction Through a Glass Block",subject:"PHYSICS",grade:"Class 9",info:"A light ray changes direction as it passes between air and glass because its speed changes.",facts:["Light bends towards the normal when entering glass from air.","Light bends away from the normal when leaving glass.","For a parallel-sided block, the emergent ray is parallel to the incident ray."],kind:"refraction"},
+ refraction:{title:"Refraction Through a Glass Block",subject:"PHYSICS",grade:"Class 10",info:"A light ray changes direction at an air–glass boundary because its speed changes. A parallel-sided glass slab produces lateral displacement; the emergent ray is parallel to the incident ray.",facts:["Light bends towards the normal when entering glass from air.","Light bends away from the normal when leaving glass.","For a parallel-sided block, the emergent ray is parallel to the incident ray."],kind:"refraction"},
  motor:{title:"Simple Electric Motor",subject:"PHYSICS",grade:"Class 10",info:"A current-carrying coil in a magnetic field experiences a turning effect. This simplified model shows the coil, magnet and axle.",facts:["A motor converts electrical energy into mechanical energy.","The magnetic force on opposite sides of the coil produces rotation.","The split-ring commutator reverses current every half-turn."],kind:"motor"},
  eye:{title:"Human Eye — Anatomical Cutaway",subject:"PHYSICS",grade:"Class 10",info:"Study a sagittal cutaway of the human eye. Follow light through the cornea, pupil and lens to the retina; the optic nerve carries signals to the brain.",facts:["The cornea and eye lens refract incoming light.","The iris controls the size of the pupil.","The retina contains light-sensitive cells."],kind:"eye"},
  atom:{title:"Carbon-12 Atom — Bohr Model",subject:"CHEMISTRY",grade:"Class 9",info:"A school-level Bohr diagram of carbon-12 with 6 protons, 6 neutrons and 6 electrons arranged 2,4. Shells are a simplified teaching representation, not literal electron paths.",facts:["Protons carry positive charge and neutrons have no charge.","Electrons carry negative charge.","Most of an atom's volume is the electron cloud."],kind:"atom"},
- molecule:{title:"Molecules and Chemical Bonds",subject:"CHEMISTRY",grade:"Classes 8–9",info:"Compare simple ball-and-stick models of water, oxygen and carbon dioxide molecules.",facts:["A molecule contains two or more atoms chemically bonded.","Water is H₂O; oxygen is O₂; carbon dioxide is CO₂.","Atoms share or transfer electrons when forming chemical bonds."],kind:"molecule"},
+ molecule:{title:"Molecules and Chemical Bonds",subject:"CHEMISTRY",grade:"Classes 8–9",info:"Compare ball-and-stick models of water (bent, H–O–H ≈104.5°), oxygen (O=O) and carbon dioxide (linear O=C=O). Bond lengths and atom sizes are schematic.",facts:["A molecule contains two or more atoms chemically bonded.","Water is H₂O; oxygen is O₂; carbon dioxide is CO₂.","Atoms share or transfer electrons when forming chemical bonds."],kind:"molecule"},
  ionic:{title:"Ionic Bonding: Sodium Chloride",subject:"CHEMISTRY",grade:"Class 10",info:"See how sodium transfers an electron to chlorine, forming oppositely charged ions that attract each other.",facts:["Sodium loses one electron to form Na⁺.","Chlorine gains one electron to form Cl⁻.","Electrostatic attraction holds the ionic lattice together."],kind:"ionic"},
- cell:{title:"Plant Cell: Structure and Organelles",subject:"BIOLOGY",grade:"Class 9",info:"Explore a simplified plant cell with a cell wall, cell membrane, cytoplasm, nucleus, chloroplasts and a large central vacuole.",facts:["The cell wall provides support and protection.","Chloroplasts contain chlorophyll for photosynthesis.","The nucleus contains genetic material and helps control cell activities."],kind:"cell"},
+ cell:{title:"Plant Cell: Structure and Organelles",subject:"BIOLOGY",grade:"Class 8",info:"Explore a plant cell showing the cell wall, plasma membrane, cytoplasm, nucleus, chloroplasts and large central vacuole. Additional organelles are included as enrichment.",facts:["The cell wall provides support and protection.","Chloroplasts contain chlorophyll for photosynthesis.","The nucleus contains genetic material and helps control cell activities."],kind:"cell"},
  heart:{title:"Human Heart and Blood Circulation",subject:"BIOLOGY",grade:"Class 10",info:"A simplified four-chamber heart shows the path of blood through the right and left sides of the heart.",facts:["The heart has four chambers: two atria and two ventricles.","The right side pumps blood to the lungs.","The left side pumps oxygenated blood to the body."],kind:"heart"},
  lungs:{title:"Human Respiratory System",subject:"BIOLOGY",grade:"Class 10",info:"Explore the trachea, bronchi and lungs, and observe how the diaphragm helps ventilation.",facts:["Air travels through the trachea into the bronchi.","Gas exchange occurs in the alveoli.","The diaphragm contracts during inhalation."],kind:"lungs"},
- water:{title:"The Water Cycle",subject:"BIOLOGY",grade:"Classes 6–7",info:"Follow water through evaporation, condensation, precipitation and collection in a simplified water-cycle model.",facts:["Sunlight provides energy for evaporation.","Water vapour cools and condenses to form clouds.","Precipitation returns water to Earth's surface."],kind:"water"}
+ water:{title:"The Water Cycle",subject:"BIOLOGY",grade:"Class 7",info:"Explore the hydrological cycle: evaporation, transpiration, condensation, precipitation, infiltration, groundwater flow and surface runoff.",facts:["Sunlight provides energy for evaporation.","Water vapour cools and condenses to form clouds.","Precipitation returns water to Earth's surface."],kind:"water"}
 };
 
 const material=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.42,metalness:.08,...extra});
@@ -37,11 +37,9 @@ function tube(group,points,color,r=.012){
  group.add(mesh);return mesh;
 }
 function callout(group,text,anchor,position,width=1.12){
- const a=new THREE.Vector3(...anchor),p=new THREE.Vector3(...position);
- const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,p]),new THREE.LineBasicMaterial({color:0x9bd9e8,transparent:true,opacity:1,depthTest:false}));
- line.renderOrder=19;group.add(line);
- const dot=new THREE.Mesh(new THREE.SphereGeometry(.028,14,10),new THREE.MeshBasicMaterial({color:0x9bd9e8,depthTest:false}));dot.position.copy(a);dot.renderOrder=19;group.add(dot);
- const tag=label(text);const safeWidth=Math.max(width,.52);tag.scale.set(safeWidth,Math.max(.19,safeWidth*.25),1);tag.position.copy(p);group.add(tag);return tag;
+ // Responsive HTML legend labels replace floating world-space text.
+ const name=String(text).trim().toUpperCase(),parts=group.userData.parts||(group.userData.parts=[]);
+ if(!parts.some(part=>part.name===name))parts.push({name,anchor:[...anchor]});
 }
 function makeAtom(g){
  // Bohr-style school diagram of carbon-12: 6 protons, 6 neutrons and 6 electrons (2,4).
@@ -58,9 +56,12 @@ function makeAtom(g){
  const electron=(angle,radius)=>sphere(g,.065,0x54dfc2,radius*Math.cos(angle),radius*Math.sin(angle),.02);
  electron(0,.48);electron(Math.PI,.48);
  for(let i=0;i<4;i++)electron(i*Math.PI/2,.88);
- callout(g,"CARBON-12 NUCLEUS",[0,.12,.12],[-.75,.68,.2],.98);
- callout(g,"1st SHELL: 2 e⁻",[0,.48,.48],[.42,.78,.48],.92);
- callout(g,"2nd SHELL: 4 e⁻",[.62,0,.62],[.48,-.72,.5],1.02);
+ callout(g,"CARBON-12 NUCLEUS",[0,.12,.12],[0,.12,.12]);
+ callout(g,"PROTONS: 6 (+)",[-.04,.04,.16],[-.04,.04,.16]);
+ callout(g,"NEUTRONS: 6 (0)",[.04,-.04,.16],[.04,-.04,.16]);
+ callout(g,"K SHELL: 2 ELECTRONS",[.48,0,0],[.48,0,0]);
+ callout(g,"L SHELL: 4 ELECTRONS",[.88,0,0],[.88,0,0]);
+ callout(g,"ELECTRONS (−)",[.48,0,.02],[.48,0,.02]);
 }
 function makeCircuit(g){
  const baseMat=material(0x18334a),copper=material(0xd98b45,{metalness:.78,roughness:.28}),metal=material(0xc4d1dc),batteryMat=material(0x397fc2),dark=material(0x1b2c3c);
@@ -93,7 +94,7 @@ function makeCircuit(g){
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false}));
   sprite.scale.set(scale,scale*.25,1);sprite.position.set(...pos);sprite.renderOrder=2;g.add(sprite);
  };
- callout(g,"BATTERY",[-.82,.34,.21],[-.62,.72,.34],.72);callout(g,"KEY",[0,.14,-.20],[0,.62,.34],.52);callout(g,"BULB",[.82,.43,.18],[.62,.72,.34],.56);
+ callout(g,"ELECTRIC CELL",[-.82,.34,.21],[-.62,.72,.34],.72);callout(g,"PLUG KEY / SWITCH",[0,.14,-.20],[0,.62,.34],.72);callout(g,"ELECTRIC BULB",[.82,.43,.18],[.62,.72,.34],.72);callout(g,"CONNECTING WIRES",[0,.64,.58],[0,.64,.58]);
  const glow=new THREE.PointLight(0xffc35b,0,.9);glow.position.set(.82,.52,0);g.add(glow);
  g.userData={kind:"circuit",bulbMaterial:bulbGlass,bulbGlow:glow,lever,circuitOn:true};setCircuitState(true,g);
 }
@@ -103,7 +104,7 @@ function makeMagnetic(g){
  const north=new THREE.Mesh(new THREE.BoxGeometry(.75,.36,.4),material(0xd94e55));north.position.x=-.375;g.add(north);
  const south=new THREE.Mesh(new THREE.BoxGeometry(.75,.36,.4),material(0x397fd0));south.position.x=.375;g.add(south);
  // Pole labels sit directly on the front faces of their respective magnet halves.
- const poleTag=(txt,pos)=>{const t=label(txt);t.scale.set(.34,.19,1);t.position.set(...pos);g.add(t);};
+ const poleTag=(txt,pos)=>callout(g,txt==="N"?"NORTH POLE":"SOUTH POLE",pos,pos,.34);
  poleTag("N",[-.38,0,.215]);poleTag("S",[.38,0,.215]);
  // Each field line is a complete closed loop: outside N -> S, inside S -> N.
  const arrow=(position,direction)=>{
@@ -246,36 +247,40 @@ function makeMotor(g){
  g.userData.kind="motor";g.userData.rotatingPart=coil;
 }
 function makeEye(g){
- // Sagittal cutaway: the near half is removed so internal structures remain visible.
- const shellGeo=()=>new THREE.SphereGeometry(.78,64,48,Math.PI,Math.PI,0,Math.PI);
- const sclera=new THREE.Mesh(shellGeo(),material(0xe8edf0,{roughness:.3,side:THREE.DoubleSide}));
- sclera.scale.set(1.18,.92,.78);g.add(sclera);
- const choroid=new THREE.Mesh(new THREE.SphereGeometry(.72,64,48,Math.PI,Math.PI,0,Math.PI),material(0x8f354b,{side:THREE.DoubleSide}));
- choroid.scale.set(1.18,.92,.78);g.add(choroid);
- const retina=new THREE.Mesh(new THREE.SphereGeometry(.685,64,48,Math.PI,Math.PI,0,Math.PI),material(0xe5a34d,{side:THREE.DoubleSide}));
- retina.scale.set(1.18,.92,.78);g.add(retina);
- const vitreous=new THREE.Mesh(new THREE.SphereGeometry(.62,48,36),material(0x8bd5e8,{transparent:true,opacity:.20,side:THREE.DoubleSide}));
- vitreous.scale.set(1.08,.82,.67);g.add(vitreous);
- // Front of eye is x-negative. Transparent cornea, iris and pupil are shown in section.
- const cornea=new THREE.Mesh(new THREE.SphereGeometry(.34,40,32,0,Math.PI*2,0,Math.PI),new THREE.MeshPhysicalMaterial({color:0x8ed9ed,transparent:true,opacity:.42,roughness:.08,clearcoat:1,side:THREE.DoubleSide}));
- cornea.scale.set(.34,.76,.76);cornea.position.set(-.86,0,.02);cornea.rotation.z=Math.PI/2;g.add(cornea);
- const iris=new THREE.Mesh(new THREE.TorusGeometry(.235,.065,16,64),material(0x4b8d78));iris.position.set(-.55,0,.10);iris.rotation.y=Math.PI/2;g.add(iris);
- const pupil=new THREE.Mesh(new THREE.CircleGeometry(.16,48),material(0x101b2a));pupil.position.set(-.535,0,.18);pupil.rotation.y=Math.PI/2;g.add(pupil);
- const lens=new THREE.Mesh(new THREE.SphereGeometry(.24,48,32),material(0xc9e8ef,{transparent:true,opacity:.78,roughness:.12}));
- lens.scale.set(.48,1,1);lens.position.set(-.27,0,.12);g.add(lens);
- // Ciliary body and suspensory ligaments.
- const ciliary=new THREE.Mesh(new THREE.TorusGeometry(.31,.045,12,64),material(0xb48a5a));ciliary.position.set(-.28,0,.08);ciliary.rotation.y=Math.PI/2;g.add(ciliary);
- for(let i=0;i<12;i++){const a=i*Math.PI/6,y=Math.cos(a)*.30,z=.12+Math.sin(a)*.30;tube(g,[[-.47,y,z],[-.37,y*.78,z*.82],[-.28,y*.55,z*.65]],0xd6d9b8,.009);}
- // Optic nerve exits posteriorly; fovea is a small region on the retina.
- rod(g,[.78,0,-.02],[1.28,0,-.02],.13,0xe7c39a);
- sphere(g,.055,0xf2c36f,.73,.10,.28,[1,.65,.55]);
- callout(g,"CORNEA",[-1.02,.08,.12],[-1.12,.58,.24],.72);
- callout(g,"IRIS",[-.58,.22,.20],[-.72,.94,.24],.48);
- callout(g,"PUPIL",[-.54,0,.25],[-.34,.76,.28],.55);
- callout(g,"LENS",[-.27,.10,.30],[.32,.76,.32],.52);
- callout(g,"RETINA",[.42,.42,.12],[.78,.88,.22],.62);
- callout(g,"OPTIC NERVE",[1.08,-.04,.02],[1.02,-.54,.18],.88);
- callout(g,"VITREOUS HUMOUR",[.12,-.28,.26],[.40,-.88,.32],1.04);
+ // NCERT-style sagittal section of the human eye; anterior is left, posterior right.
+ const flat=(rx,ry,z,color,opacity=1)=>{const sh=new THREE.Shape();sh.absellipse(0,0,rx,ry,0,Math.PI*2,false,0);const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,64),new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,side:THREE.DoubleSide}));m.position.z=z;g.add(m);return m;};
+ const ring=(rx,ry,ix,iy,z,color)=>{const sh=new THREE.Shape();sh.absellipse(0,0,rx,ry,0,Math.PI*2,false,0);const hole=new THREE.Path();hole.absellipse(0,0,ix,iy,0,Math.PI*2,true,0);sh.holes.push(hole);const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,64),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));m.position.z=z;g.add(m);return m;};
+ flat(1.08,.73,-.10,0xf0f3f5);
+ ring(1.015,.665,.945,.595,-.045,0x8f354b);
+ ring(.945,.595,.875,.525,-.005,0xe7a44e);
+ flat(.875,.525,.018,0xc9e4c7,.42);
+ flat(.27,.40,.08,0x8ed9ed,.30).position.x=-.78;
+ const cornea=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),new THREE.MeshPhysicalMaterial({color:0x9de6f3,transparent:true,opacity:.36,roughness:.08,clearcoat:1,side:THREE.DoubleSide}));
+ cornea.scale.set(.22,.48,.12);cornea.position.set(-1.00,0,.18);g.add(cornea);
+ tube(g,[[-.80,.27,.20],[-.70,.22,.22],[-.63,.13,.22]],0x3b8a75,.045);
+ tube(g,[[-.80,-.27,.20],[-.70,-.22,.22],[-.63,-.13,.22]],0x3b8a75,.045);
+ const lens=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),material(0xd8edf0,{transparent:true,opacity:.86,roughness:.12}));
+ lens.scale.set(.17,.32,.15);lens.position.set(-.43,0,.23);g.add(lens);
+ tube(g,[[-.52,.34,.16],[-.35,.40,.16],[-.18,.32,.16]],0xb88a55,.045);
+ tube(g,[[-.52,-.34,.16],[-.35,-.40,.16],[-.18,-.32,.16]],0xb88a55,.045);
+ for(let i=0;i<7;i++){const y=-.25+i*.083;tube(g,[[-.22,y*1.35,.16],[-.31,y*1.08,.19],[-.36,y,.20]],0xd8d2b7,.008);tube(g,[[-.64,y*1.35,.16],[-.55,y*1.08,.19],[-.50,y,.20]],0xd8d2b7,.008);}
+ rod(g,[.92,-.12,.02],[1.43,-.12,.02],.105,0xe5c49b);
+ sphere(g,.045,0xd36b43,.70,.13,.14,[1,.7,.6]);
+ tube(g,[[-1.28,.04,.30],[-.98,.04,.30],[-.70,.04,.30],[-.43,.04,.30],[.72,.04,.30]],0xffd166,.012);
+ callout(g,"CORNEA",[-1.00,.30,.18],[-1.00,.30,.18]);
+ callout(g,"AQUEOUS HUMOUR",[-.72,.02,.13],[-.72,.02,.13]);
+ callout(g,"IRIS",[-.68,.23,.20],[-.68,.23,.20]);
+ callout(g,"PUPIL",[-.62,0,.22],[-.62,0,.22]);
+ callout(g,"CRYSTALLINE LENS",[-.43,.20,.23],[-.43,.20,.23]);
+ callout(g,"CILIARY MUSCLE",[-.25,.35,.16],[-.25,.35,.16]);
+ callout(g,"SUSPENSORY LIGAMENTS",[-.34,.28,.20],[-.34,.28,.20]);
+ callout(g,"VITREOUS HUMOUR",[.20,-.20,.05],[.20,-.20,.05]);
+ callout(g,"RETINA",[.79,.32,.04],[.79,.32,.04]);
+ callout(g,"CHOROID",[.98,.34,-.04],[.98,.34,-.04]);
+ callout(g,"SCLERA",[.60,.58,-.10],[.60,.58,-.10]);
+ callout(g,"FOVEA CENTRALIS",[.70,.13,.14],[.70,.13,.14]);
+ callout(g,"BLIND SPOT / OPTIC DISC",[.88,-.12,.12],[.88,-.12,.12]);
+ callout(g,"OPTIC NERVE",[1.22,-.12,.02],[1.22,-.12,.02]);
 }
 function makeMolecule(g){
  // Ball-and-stick teaching models: bent H2O (~104.5°), O2 and linear CO2.
@@ -343,6 +348,9 @@ function makeHeart(g){
  callout(g,"LEFT ATRIUM",[.43,.45,.30],[.48,.72,.48],.82);
  callout(g,"RIGHT VENTRICLE",[-.38,-.30,.30],[-.50,-.68,.48],.96);
  callout(g,"LEFT VENTRICLE",[.38,-.30,.30],[.50,-.68,.48],.94);
+ callout(g,"TRICUSPID VALVE",[-.38,.02,.25],[-.38,.02,.25]);
+ callout(g,"MITRAL (BICUSPID) VALVE",[.38,.02,.25],[.38,.02,.25]);
+ callout(g,"INTERVENTRICULAR SEPTUM",[0,-.20,.24],[0,-.20,.24]);
  callout(g,"AORTA",[.30,1.15,.10],[.48,1.12,.48],.58);
  callout(g,"VENA CAVA",[-.48,1.02,.10],[-.48,1.12,.48],.72);
  callout(g,"PULMONARY ARTERY",[-.62,.22,.12],[-.50,.08,.48],.98);
@@ -374,6 +382,9 @@ function makeLungs(g){
  tube(g,[[.70,-.12,.12],[.88,-.20,.16],[1.02,-.30,.18]],0xd7ad79,.025);
  for(let i=0;i<7;i++){const a=i*Math.PI*2/7;sphere(g,.065,0xe98d9a,1.04+Math.cos(a)*.10,-.32+Math.sin(a)*.10,.20);}
  callout(g,"TRACHEA",[0,.76,.08],[-.38,1.02,.16],.62);
+ callout(g,"RIGHT LUNG: 3 LOBES",[-.58,-.50,.20],[-.58,-.50,.20]);
+ callout(g,"LEFT LUNG: 2 LOBES",[.58,-.52,.20],[.58,-.52,.20]);
+ callout(g,"BRONCHIOLES",[.70,-.12,.12],[.70,-.12,.12]);
  callout(g,"BRONCHI",[-.36,-.02,.08],[-.55,.24,.16],.58);
  callout(g,"RIGHT LUNG",[-.58,-.50,.20],[-.52,-.56,.25],.70);
  callout(g,"LEFT LUNG",[.58,-.52,.20],[.52,-.56,.25],.68);
@@ -394,11 +405,29 @@ function makeWater(g){
  tube(g,[[.98,-.48,.18],[.70,-.63,.18],[.28,-.68,.18],[-.12,-.68,.18]],0x55aee5,.025);
  tube(g,[[.40,-.82,.22],[.36,-1.02,.22],[.32,-1.12,.22]],0x55aee5,.018);
  callout(g,"EVAPORATION",[-.32,-.10,.2],[-.58,.22,.35],.82);
+ callout(g,"TRANSPIRATION",[.12,-.28,.18],[.12,-.28,.18]);
+ callout(g,"GROUNDWATER FLOW",[.36,-.96,.22],[.36,-.96,.22]);
+ callout(g,"SURFACE RUNOFF",[.70,-.63,.18],[.70,-.63,.18]);
  callout(g,"CONDENSATION",[.52,.88,.10],[.48,1.10,.2],.88);
  callout(g,"PRECIPITATION",[.72,.10,.22],[.58,.22,.3],.86);
  callout(g,"COLLECTION / RUNOFF",[.10,-.68,.22],[.42,-1.08,.35],1.00);
  callout(g,"INFILTRATION",[.36,-.96,.22],[-.42,-.76,.35],.78);
 }
+
+const partNotes={
+"CORNEA":"Transparent curved front surface; refracts most incoming light.","AQUEOUS HUMOUR":"Clear fluid in the anterior chamber between cornea and lens.","IRIS":"Coloured muscular diaphragm that controls pupil size.","PUPIL":"Opening in the iris through which light enters.","CRYSTALLINE LENS":"Flexible transparent lens that focuses light on the retina.","CILIARY MUSCLE":"Changes lens curvature during accommodation.","SUSPENSORY LIGAMENTS":"Connect the lens to the ciliary body.","VITREOUS HUMOUR":"Transparent gel filling the chamber behind the lens.","RETINA":"Light-sensitive inner layer containing rods and cones.","CHOROID":"Vascular, pigmented layer between retina and sclera.","SCLERA":"Tough white outer coat that protects the eyeball.","FOVEA CENTRALIS":"Region of the retina for sharp detailed vision.","BLIND SPOT / OPTIC DISC":"Point where the optic nerve leaves; no photoreceptors here.","OPTIC NERVE":"Carries visual impulses from retina to brain.",
+"ELECTRIC CELL":"Source of electrical energy in the circuit.","PLUG KEY / SWITCH":"Opens or closes the conducting path.","ELECTRIC BULB":"Converts electrical energy mainly into light and heat.","CONNECTING WIRES":"Provide a conducting path for conventional current.",
+"NORTH POLE":"Outside a bar magnet, field lines emerge from the north pole.","SOUTH POLE":"Outside a bar magnet, field lines enter the south pole.","GLASS SLAB":"Parallel-sided transparent medium that refracts light.","NORMAL":"Line perpendicular to the surface at the point of incidence.","INCIDENT RAY":"Incoming light ray before it enters the glass.","REFRACTED RAY":"Light ray travelling inside the glass slab.","EMERGENT RAY":"Ray leaving the slab; parallel to the incident ray for parallel faces.",
+"ARMATURE COIL":"Current-carrying coil that experiences a turning effect in the magnetic field.","AXLE":"Shaft about which the armature rotates.","SPLIT-RING COMMUTATOR":"Reverses current in the coil every half-turn.","CARBON BRUSHES":"Maintain sliding electrical contact with the commutator.",
+"CARBON-12 NUCLEUS":"Contains 6 protons and 6 neutrons; nearly all atomic mass is here.","PROTONS: 6 (+)":"Six positively charged protons; atomic number is 6.","NEUTRONS: 6 (0)":"Six neutral neutrons; carbon-12 mass number is 12.","K SHELL: 2 ELECTRONS":"First shell holds two electrons in this school-level distribution.","L SHELL: 4 ELECTRONS":"Second shell contains four electrons in the carbon model.","ELECTRONS (−)":"Negatively charged particles; the shell diagram is simplified.",
+"WATER · H₂O":"One oxygen atom bonded to two hydrogen atoms; bent molecular shape.","OXYGEN · O₂":"Two oxygen atoms joined by a double covalent bond.","CARBON DIOXIDE · CO₂":"Linear molecule with two C=O double bonds.","Na⁺":"Sodium ion formed when a sodium atom loses one electron.","Cl⁻":"Chloride ion formed when a chlorine atom gains one electron.","ALTERNATING IONIC LATTICE":"Rock-salt structure; each ion has six nearest neighbours of opposite charge.",
+"CELL WALL":"Rigid cellulose-rich outer layer that supports a plant cell.","CELL MEMBRANE":"Selectively permeable plasma membrane just inside the cell wall.","CYTOPLASM":"Cell contents in which organelles are suspended.","NUCLEUS":"Contains DNA and helps regulate cell activities.","LARGE VACUOLE":"Central fluid-filled compartment bounded by the tonoplast.","CHLOROPLAST":"Contains chlorophyll; site of photosynthesis.","MITOCHONDRION":"Site of aerobic respiration and ATP production.",
+"RIGHT ATRIUM":"Receives deoxygenated blood from the venae cavae.","LEFT ATRIUM":"Receives oxygenated blood from the pulmonary veins.","RIGHT VENTRICLE":"Pumps deoxygenated blood to the lungs through the pulmonary artery.","LEFT VENTRICLE":"Pumps oxygenated blood into the aorta and systemic circulation.","TRICUSPID VALVE":"Right atrioventricular valve; prevents backflow into the right atrium.","MITRAL (BICUSPID) VALVE":"Left atrioventricular valve; prevents backflow into the left atrium.","INTERVENTRICULAR SEPTUM":"Separates the right and left ventricles.","AORTA":"Carries oxygenated blood from the left ventricle to the body.","VENA CAVA":"Returns deoxygenated blood from the body to the right atrium.","PULMONARY ARTERY":"Carries deoxygenated blood from the right ventricle to the lungs.","PULMONARY VEINS":"Return oxygenated blood from the lungs to the left atrium.",
+"TRACHEA":"Windpipe supported by C-shaped cartilage rings.","BRONCHI":"Two main branches carry air into the lungs.","RIGHT LUNG: 3 LOBES":"The human right lung has superior, middle and inferior lobes.","LEFT LUNG: 2 LOBES":"The human left lung has superior and inferior lobes.","DIAPHRAGM":"Dome-shaped muscle; contraction increases thoracic volume during inhalation.","ALVEOLI":"Tiny air sacs where oxygen and carbon dioxide are exchanged with capillary blood.","BRONCHIOLES":"Small branching airways that lead toward alveolar sacs.",
+"EVAPORATION":"Liquid water changes into water vapour at a surface.","CONDENSATION":"Water vapour cools and forms tiny liquid droplets in clouds.","PRECIPITATION":"Water falls from clouds as rain, snow, sleet or hail.","COLLECTION / RUNOFF":"Water gathers in rivers, lakes and oceans; runoff flows over land.","INFILTRATION":"Water enters soil and may recharge groundwater.","TRANSPIRATION":"Water vapour is released from plants, mainly through leaf stomata.","GROUNDWATER FLOW":"Subsurface water moves through soil and rock toward springs, rivers or oceans.","SURFACE RUNOFF":"Water flows over land into streams, rivers and lakes."
+};
+function titleCasePart(name){return name.split(" ").map(word=>word.length<=2?word:word[0]+word.slice(1).toLowerCase()).join(" ");}
+function renderParts(parts){const list=$("#partList"),count=$("#partCount");if(!list)return;list.replaceChildren();const unique=[...new Map(parts.map(part=>[part.name,part])).values()];unique.forEach((part,index)=>{const li=document.createElement("li"),num=document.createElement("span"),body=document.createElement("span"),name=document.createElement("b"),note=document.createElement("small");num.className="part-number";num.textContent=String(index+1);body.className="part-copy";name.textContent=titleCasePart(part.name);note.textContent=partNotes[part.name]||"Key structure in this scientific model.";body.append(name,note);li.append(num,body);list.append(li);});if(count)count.textContent=unique.length+" labelled parts";}
 
 function makeModel(kind){const g=new THREE.Group();g.userData.arExperimentRoot=true;g.userData.kind=kind;if(kind==="atom")makeAtom(g);else if(kind==="circuit")makeCircuit(g);else if(kind==="magnetic")makeMagnetic(g);else if(kind==="refraction")makeRefraction(g);else if(kind==="cell")makeCell(g);else if(kind==="motor")makeMotor(g);else if(kind==="eye")makeEye(g);else if(kind==="molecule")makeMolecule(g);else if(kind==="ionic")makeIonic(g);else if(kind==="heart")makeHeart(g);else if(kind==="lungs")makeLungs(g);else if(kind==="water")makeWater(g);return g;}
 function animateModel(time=0){
@@ -410,7 +439,7 @@ function setCircuitState(on,target=model){if(!target||target.userData?.kind!=="c
 function setup(){if(renderer&&renderer.domElement?.isConnected){stage.querySelectorAll("canvas").forEach((c,i)=>{if(c!==renderer.domElement)c.remove();});return;}stage.querySelectorAll("canvas").forEach(c=>c.remove());renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.setClearColor(0x000000,0);renderer.xr.enabled=true;renderer.domElement.dataset.arRenderer="primary";stage.appendChild(renderer.domElement);scene=new THREE.Scene();camera3d=new THREE.PerspectiveCamera(55,stage.clientWidth/stage.clientHeight,.01,30);scene.add(new THREE.HemisphereLight(0xffffff,0x34516b,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,3,2);scene.add(light);changeModel();renderer.setAnimationLoop(time=>{animateModel(time);renderer.render(scene,camera3d);});window.addEventListener("resize",resize);window.addEventListener("orientationchange",()=>requestAnimationFrame(resize));}
 function resize(){if(!renderer||!stage)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(w,h,false);camera3d.aspect=w/h;camera3d.updateProjectionMatrix();}
 let activeSubject="physics";const modelSelect=$("#modelSelect");const subjectGroups=[...modelSelect.querySelectorAll("optgroup")];function filterGallery(subject){activeSubject=subject;document.querySelectorAll(".subject-tab").forEach(b=>b.classList.toggle("active",b.dataset.subject===subject));const selectedGroup=subjectGroups.find(group=>group.label.toLowerCase()===subject);modelSelect.replaceChildren();if(selectedGroup){modelSelect.appendChild(selectedGroup);const first=selectedGroup.querySelector("option");if(first){modelSelect.value=first.value;changeModel();}}}
-function changeModel(){if(!scene)return;scene.children.filter(o=>o.userData?.arExperimentRoot||o.name==="active-scientific-model").forEach(o=>{scene.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});});if(model&&model.parent)scene.remove(model);const id=$("#modelSelect").value,d=catalogue[id];model=makeModel(d.kind);model.name="active-scientific-model";scene.add(model);model.position.set(0,0,-2);model.scale.setScalar(.55);hint.hidden=true;$("#modelTitle").textContent=d.title;$("#modelInfo").textContent=d.info;$("#modelMeta").textContent=d.subject+"  •  "+d.grade;$("#modelFacts").innerHTML=d.facts.map(x=>"<li>"+x+"</li>").join("");}
+function changeModel(){if(!scene)return;scene.children.filter(o=>o.userData?.arExperimentRoot||o.name==="active-scientific-model").forEach(o=>{scene.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});});if(model&&model.parent)scene.remove(model);const id=$("#modelSelect").value,d=catalogue[id];model=makeModel(d.kind);model.name="active-scientific-model";scene.add(model);model.position.set(0,0,-2);model.scale.setScalar(.55);hint.hidden=true;$("#modelTitle").textContent=d.title;$("#modelInfo").textContent=d.info;$("#modelMeta").textContent=d.subject+"  •  "+d.grade;$("#modelFacts").innerHTML=d.facts.map(x=>"<li>"+x+"</li>").join("");renderParts(model.userData.parts||[]);}
 async function startAR(){if(session){status.textContent="An AR session is already running. Exit it before starting another.";return;}setup();if(previewStream){previewStream.getTracks().forEach(t=>t.stop());previewStream=null;}previewMode=false;camera.pause();camera.srcObject=null;camera.style.display="none";document.body.classList.remove("preview-active");stage.style.background="transparent";if(scene&&model){scene.children.filter(o=>(o.userData?.arExperimentRoot||o.name==="active-scientific-model")&&o!==model).forEach(o=>{scene.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});});if(model.parent!==scene)scene.add(model);model.visible=true;}if(!navigator.xr){status.textContent="WebXR AR is unavailable in this browser. Try Camera Preview.";return;}try{if(!await navigator.xr.isSessionSupported("immersive-ar")){status.textContent="This device/browser does not support immersive AR. Try Camera Preview.";return;}session=await navigator.xr.requestSession("immersive-ar",{requiredFeatures:["hit-test"],optionalFeatures:["local-floor","dom-overlay"],domOverlay:{root:document.body}});let refType=null;for(const candidate of ["local-floor","local"]){try{await session.requestReferenceSpace(candidate);refType=candidate;break;}catch(_){}}if(!refType)throw new Error("No supported local reference space was found.");renderer.xr.setReferenceSpaceType(refType);await renderer.xr.setSession(session);if(model){model.visible=true;model.position.set(0,0,-1.5);model.rotation.set(0,0,0);model.scale.setScalar(.55);}renderer.setClearColor(0x000000,0);refSpace=renderer.xr.getReferenceSpace();if(!refSpace)throw new Error("Three.js could not access the active AR reference space.");const viewer=await session.requestReferenceSpace("viewer");hitSource=await session.requestHitTestSource({space:viewer});const reticle=new THREE.Mesh(new THREE.RingGeometry(.08,.11,32),new THREE.MeshBasicMaterial({color:0x70edbd,side:THREE.DoubleSide}));reticle.rotation.x=-Math.PI/2;reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);let placed=true;const controller=renderer.xr.getController(0);scene.add(controller);const raycaster=new THREE.Raycaster();controller.addEventListener("select",()=>{if(model?.userData.kind==="circuit"){raycaster.setFromXRController(controller);if(raycaster.intersectObject(model.userData.lever).length){setCircuitState(!model.userData.circuitOn,model);status.textContent=model.userData.circuitOn?"Switch closed: bulb ON.":"Switch open: bulb OFF.";return;}}if(reticle.visible&&!placed){model.position.setFromMatrixPosition(reticle.matrix);model.quaternion.setFromRotationMatrix(reticle.matrix);model.scale.setScalar(.65);model.visible=true;placed=true;reticle.visible=false;status.textContent="Model placed once. Move around it to observe different sides.";}});renderer.setAnimationLoop((time,frame)=>{if(frame&&hitSource){const hits=frame.getHitTestResults(hitSource);if(hits.length&&!placed){const pose=hits[0].getPose(refSpace);reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);}else reticle.visible=false;}animateModel(time);renderer.render(scene,camera3d);});session.addEventListener("end",()=>{session=null;hitSource=null;refSpace=null;reticle.visible=false;scene.remove(reticle);scene.remove(controller);if(model)model.visible=true;document.body.classList.remove("ar-active");resize();renderer.setAnimationLoop(time=>{animateModel(time);renderer.render(scene,camera3d);});status.textContent="AR session ended.";$("#stopAR").disabled=true;});$("#stopAR").disabled=false;$("#placeModel").disabled=false;$("#rotateModel").disabled=false;hint.hidden=true;document.body.classList.add("ar-active");resize();status.textContent="Model is visible immediately. Move around it to explore; use Rotate Model if needed.";}catch(e){if(session){try{await session.end();}catch(_){}session=null;}hitSource=null;refSpace=null;if(model)model.visible=true;document.body.classList.remove("ar-active");resize();status.textContent="Could not start true surface AR: "+(e.message||"AR setup failed")+". Camera Preview remains available.";}}
 async function startPreview(){setup();previewMode=true;try{previewStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});camera.srcObject=previewStream;await camera.play();document.body.classList.add("preview-active");camera.style.display="block";stage.style.background="transparent";hint.hidden=true;renderer.setAnimationLoop(time=>{animateModel(time);renderer.render(scene,camera3d);});model.position.set(0,0,-2);status.textContent="Camera preview shows a draggable 3D model overlay; it does not automatically detect surfaces.";$("#placeModel").disabled=false;$("#rotateModel").disabled=false;$("#stopAR").disabled=false;}catch(e){status.textContent="Camera access was not granted. Allow camera permission and reload.";}}
 $("#modelSelect").addEventListener("change",changeModel);$("#startAR").addEventListener("click",startAR);$("#cameraMode").addEventListener("click",startPreview);$("#rotateModel").addEventListener("click",()=>{if(model)model.rotation.y+=Math.PI/4;});$("#placeModel").addEventListener("click",()=>{if(model){model.position.set(0,0,-2);model.rotation.set(0,0,0);status.textContent="Model reset to the view."; }});
