@@ -46,7 +46,6 @@ function callout(group,text,anchor,position,width=1.12){
 function makeAtom(g){
  // Bohr-style school diagram of carbon-12: 6 protons, 6 neutrons and 6 electrons (2,4).
  // Shell circles are a teaching convention, not literal electron paths or measured orbital shapes.
- const pMat=material(0xe95761),nMat=material(0x4b91db),eMat=material(0x54dfc2);
  const nucleus=new THREE.Group();g.add(nucleus);
  const nucleons=[];
  for(let i=0;i<12;i++){
@@ -76,7 +75,7 @@ function makeCircuit(g){
  box(.45,.035,.30,material(0x28465e),0,.045,-.40);
  cyl(.055,.055,.075,copper,-.17,.115,-.40);cyl(.055,.055,.075,copper,.17,.115,-.40);
  const lever=new THREE.Group();lever.position.set(-.17,.15,-.40);g.add(lever);
- const arm=new THREE.Mesh(new THREE.BoxGeometry(.34,.045,.055),metal);arm.position.set(.17,.05,0);lever.add(arm);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.34,.045,.055),metal);arm.position.set(.17,0,0);lever.add(arm);
  const pivot=new THREE.Mesh(new THREE.SphereGeometry(.06,18,14),copper);pivot.position.set(-.17,.15,-.40);g.add(pivot);
  // Bulb, screw contact and filament.
  cyl(.15,.17,.10,dark,.82,.11,0);cyl(.105,.105,.19,metal,.82,.245,0);
