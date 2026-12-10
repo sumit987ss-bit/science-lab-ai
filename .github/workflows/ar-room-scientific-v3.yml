@@ -1,0 +1,75 @@
+name: AR Room v3 scientific preview and mobile review
+on:
+  push:
+    branches: [ar-room-scientific-labels-v3]
+    paths:
+      - "cloudflare-app/**"
+      - ".github/workflows/ar-room-scientific-v3.yml"
+jobs:
+  preview-and-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        working-directory: cloudflare-app
+        run: node --check ar-room.js
+      - name: Deploy isolated Cloudflare Pages preview
+        working-directory: cloudflare-app
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 pages deploy . --project-name pocket-science-lab-v2 --branch ar-room-scientific-labels-v3
+      - name: Install browser review dependencies
+        working-directory: cloudflare-app
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Render all 12 models and test mobile labels
+        working-directory: cloudflare-app
+        run: |
+          mkdir -p ar-room-review
+          node --input-type=module <<'NODE'
+          import { chromium } from "playwright";
+          const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
+          const errors=[];
+          try {
+            const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+            page.on("pageerror",e=>errors.push(e.message));
+            page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
+            const res=await page.goto("https://ar-room-scientific-labels-v3.pocket-science-lab-v2.pages.dev/ar-room.html",{waitUntil:"networkidle",timeout:60000});
+            if(!res?.ok())throw new Error("Preview HTTP "+(res?.status()??"no response"));
+            await page.waitForFunction(()=>document.querySelector("#stage canvas"));
+            const groups={physics:["circuit","magnetic","refraction","motor","eye"],chemistry:["atom","molecule","ionic"],biology:["cell","heart","lungs","water"]};
+            for(const [subject,ids] of Object.entries(groups)){
+              await page.locator('.subject-tab[data-subject="'+subject+'"]').click();
+              for(const id of ids){
+                await page.locator("#modelSelect").selectOption(id);
+                await page.waitForTimeout(300);
+                const title=(await page.locator("#modelTitle").innerText()).trim();
+                const labels=await page.locator("#partList li").count();
+                const canvas=await page.locator("#stage canvas").count();
+                if(!title||labels<3||canvas!==1)throw new Error(id+": title/labels/canvas check failed ("+labels+" labels, "+canvas+" canvases)");
+                const unique=await page.locator("#partList li .part-copy b").allTextContents();
+                if(new Set(unique).size!==unique.length)throw new Error(id+": duplicate label names");
+                await page.evaluate(()=>document.body.classList.add("ar-active"));
+                const panel=await page.locator("#partLegend").boundingBox();
+                if(!panel||panel.width>390||panel.x<0||panel.y<0||panel.y+panel.height>844)throw new Error(id+": mobile legend outside viewport");
+                if(errors.length)throw new Error(id+": browser errors: "+errors.join(" | "));
+                await page.screenshot({path:"ar-room-review/"+id+".png",fullPage:false});
+                await page.evaluate(()=>document.body.classList.remove("ar-active"));
+                console.log("PASS "+id+" — "+title+" — "+labels+" readable parts");
+              }
+            }
+            console.log("PASS: all 12 models rendered; labels unique and mobile panel in viewport.");
+          } finally {await browser.close();}
+          NODE
+      - name: Upload review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ar-room-v3-mobile-review
+          path: cloudflare-app/ar-room-review/*.png
+          if-no-files-found: ignore
