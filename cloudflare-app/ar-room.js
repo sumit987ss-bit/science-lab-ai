@@ -68,29 +68,25 @@ function makeCircuit(g){
  const bulbGlass=new THREE.MeshPhysicalMaterial({color:0xffe8a6,emissive:0xffbd45,emissiveIntensity:.04,transparent:true,opacity:.58,roughness:.12});
  const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};
  const cyl=(rt,rb,h,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,28),m);o.position.set(x,y,z);g.add(o);return o;};
- // Compact board and three clearly separated, correctly connected components.
  box(2.35,.055,1.22,baseMat,0,-.035,0);
- // Cell on the left: raised positive terminal, lower negative terminal.
- cyl(.18,.18,.48,batteryMat,-.82,.26,0);
- cyl(.185,.185,.035,dark,-.82,.505,0);cyl(.065,.065,.07,copper,-.82,.55,0);
- box(.035,.10,.035,metal,-.82,.19,.205);box(.09,.025,.035,metal,-.82,.19,.205);
- box(.09,.025,.035,metal,-.82,.335,.205);
- // Key/switch in the middle, open by default.
+ // Cell and raised positive terminal.
+ cyl(.18,.18,.48,batteryMat,-.82,.26,0);cyl(.185,.185,.035,dark,-.82,.505,0);cyl(.065,.065,.07,copper,-.82,.55,0);
+ box(.035,.10,.035,metal,-.82,.19,.205);box(.09,.025,.035,metal,-.82,.19,.205);box(.09,.025,.035,metal,-.82,.335,.205);
+ // Working hinged key: when closed its metal arm touches both terminals.
  box(.45,.035,.30,material(0x28465e),0,.045,-.40);
- const terminalA=cyl(.055,.055,.075,copper,-.17,.115,-.40);
- const terminalB=cyl(.055,.055,.075,copper,.17,.115,-.40);
- const lever=new THREE.Mesh(new THREE.BoxGeometry(.34,.045,.055),metal);lever.position.set(-.09,.20,-.40);lever.rotation.z=-.18;g.add(lever);
+ cyl(.055,.055,.075,copper,-.17,.115,-.40);cyl(.055,.055,.075,copper,.17,.115,-.40);
+ const lever=new THREE.Group();lever.position.set(-.17,.15,-.40);g.add(lever);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.34,.045,.055),metal);arm.position.set(.17,.05,0);lever.add(arm);
  const pivot=new THREE.Mesh(new THREE.SphereGeometry(.06,18,14),copper);pivot.position.set(-.17,.15,-.40);g.add(pivot);
- // Bulb at right: base, screw contacts and glass globe.
+ // Bulb, screw contact and filament.
  cyl(.15,.17,.10,dark,.82,.11,0);cyl(.105,.105,.19,metal,.82,.245,0);
  for(let i=0;i<3;i++)cyl(.11,.11,.018,copper,.82,.19+i*.05,0);
  const globe=new THREE.Mesh(new THREE.SphereGeometry(.17,28,24),bulbGlass);globe.position.set(.82,.47,0);g.add(globe);
  tube(g,[[.82,.32,0],[.77,.43,0],[.82,.52,0],[.87,.43,0]],0xd98b45,.012);
- // Closed series path: cell + -> key -> bulb -> cell -.
+ // Series wiring: cell positive -> key -> bulb -> cell negative.
  tube(g,[[-.82,.55,0],[-.82,.67,-.40],[-.17,.24,-.40]],0xe65d58,.022);
  tube(g,[[.17,.19,-.40],[.48,.23,-.40],[.82,.29,-.22],[.82,.29,0]],0xe65d58,.022);
  tube(g,[[.82,.29,0],[.82,.64,.54],[0,.64,.58],[-.82,.19,.205]],0x4f9be8,.022);
- // Small plain labels printed directly on component surfaces (no callout boxes).
  const componentText=(txt,pos,scale=.16)=>{
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");
   ctx.clearRect(0,0,512,128);ctx.font="bold 74px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#f4fbff";ctx.fillText(txt,256,66);
@@ -98,9 +94,7 @@ function makeCircuit(g){
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false}));
   sprite.scale.set(scale,scale*.25,1);sprite.position.set(...pos);sprite.renderOrder=2;g.add(sprite);
  };
- componentText("BATTERY",[-.82,.34,.21],.26);
- componentText("KEY",[0,.14,-.20],.18);
- componentText("BULB",[.82,.43,.18],.20);
+ componentText("BATTERY",[-.82,.34,.21],.26);componentText("KEY",[0,.14,-.20],.18);componentText("BULB",[.82,.43,.18],.20);
  const glow=new THREE.PointLight(0xffc35b,0,.9);glow.position.set(.82,.52,0);g.add(glow);
  g.userData={kind:"circuit",bulbMaterial:bulbGlass,bulbGlow:glow,lever,circuitOn:true};setCircuitState(true,g);
 }
@@ -134,18 +128,19 @@ function makeMagnetic(g){
   arrow([-.25,.045,depth],[-1,0,0]);
  }
 }function makeRefraction(g){
- // Parallel-sided rectangular glass slab with incident, refracted and emergent rays.
+ // Parallel-sided glass slab: ray bends towards the normal on entry and away on exit.
  const glassMat=new THREE.MeshPhysicalMaterial({color:0x75c9ef,transparent:true,opacity:.18,roughness:.08,metalness:0,side:THREE.DoubleSide});
  const slab=new THREE.Mesh(new THREE.BoxGeometry(1.18,.9,.42),glassMat);g.add(slab);
  const edges=new THREE.LineSegments(new THREE.EdgesGeometry(slab.geometry),new THREE.LineBasicMaterial({color:0x8fe5ff}));g.add(edges);
- // At each vertical face the normal is horizontal; the ray bends towards it on entry.
+ // Incident 26°; refracted about 14°; emergent ray parallel to incident (schematic).
  tube(g,[[-1.22,.55,.28],[-.59,.24,.28]],0xffc95e,.022);
  tube(g,[[-.59,.24,.28],[.59,-.06,.28]],0xffc95e,.022);
  tube(g,[[.59,-.06,.28],[1.22,-.37,.28]],0xffc95e,.022);
- const normal=(x)=>{const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,-.56,.32),new THREE.Vector3(x,.56,.32)]),new THREE.LineDashedMaterial({color:0xe7f5ff,dashSize:.06,gapSize:.04}));line.computeLineDistances();g.add(line);};
- normal(-.59);normal(.59);
+ const normal=(x,y)=>{const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x-.34,y,.34),new THREE.Vector3(x+.34,y,.34)]),new THREE.LineDashedMaterial({color:0xe7f5ff,dashSize:.06,gapSize:.04}));line.computeLineDistances();g.add(line);};
+ // A normal is perpendicular to the vertical side face, hence horizontal here.
+ normal(-.59,.24);normal(.59,-.06);
  callout(g,"GLASS SLAB",[0,.38,.20],[0,.90,.28],.92);
- callout(g,"NORMAL",[-.59,.42,.32],[-.92,.88,.42],.62);
+ callout(g,"NORMAL",[-.59,.24,.34],[-.92,.68,.42],.62);
  callout(g,"INCIDENT RAY",[-.92,.40,.28],[-1.34,.12,.40],.88);
  callout(g,"EMERGENT RAY",[.92,-.22,.28],[1.32,-.62,.40],.92);
 }function makeCell(g){
@@ -284,14 +279,15 @@ function makeEye(g){
  callout(g,"VITREOUS HUMOUR",[.12,-.28,.26],[.52,-.88,.32],1.04);
 }
 function makeMolecule(g){
- // Standard ball-and-stick teaching geometries: bent H2O, linear O2 and linear CO2.
+ // Ball-and-stick teaching models: bent H2O (~104.5°), O2 and linear CO2.
  const atom=(x,y,z,r,c)=>sphere(g,r,c,x,y,z);
  const bond=(a,b,r=.045)=>rod(g,a,b,r,0xd8e4ef);
- // Water: H-O-H angle approximately 104.5 degrees.
- atom(-.78,.18,0,.20,0xe34f62);atom(-.98,-.12,.04,.12,0xf1f5f9);atom(-.58,-.12,.04,.12,0xf1f5f9);
- bond([-.91,.02,.02],[-.82,.08,.02]);bond([-.65,.02,.02],[-.73,.08,.02]);
- callout(g,"WATER · H₂O",[-.78,.40,0],[-.78,.72,.18],.86);
- // Oxygen molecule: two equal oxygen atoms joined by a double bond.
+ // Water: central oxygen with two hydrogens at 104.5°.
+ const O=[-.78,.18,0],H1=[-1.033,-.016,.02],H2=[-.527,-.016,.02];
+ atom(...O,.20,0xe34f62);atom(...H1,.12,0xf1f5f9);atom(...H2,.12,0xf1f5f9);
+ bond([-1.00,.01,.02],[-.91,.08,.02]);bond([-.65,.01,.02],[-.73,.08,.02]);
+ callout(g,"WATER · H₂O",[-.78,.42,0],[-.78,.72,.18],.86);
+ // Oxygen molecule: two oxygen atoms joined by a double bond.
  atom(.02,.12,0,.17,0xe34f62);atom(.38,.12,0,.17,0xe34f62);
  bond([.16,.12,.02],[.24,.12,.02],.035);bond([.16,.12,.10],[.24,.12,.10],.025);
  callout(g,"OXYGEN · O₂",[.20,.34,0],[.20,.70,.18],.82);
@@ -313,28 +309,32 @@ function makeIonic(g){
  callout(g,"ALTERNATING IONIC LATTICE",[.34,-.34,.34],[.70,-.78,.48],1.05);
 }
 function makeHeart(g){
- // Educational anterior cutaway. Viewer-left corresponds to anatomical right.
- // Blue = deoxygenated blood; red = oxygenated blood.
+ // Anterior four-chamber teaching cutaway; viewer-left is anatomical right.
+ // Blue marks deoxygenated blood; red marks oxygenated blood.
  const chamber=(x,y,sx,sy,color)=>sphere(g,.36,color,x,y,.08,[sx,sy,.72]);
  chamber(-.38,.42,.82,.76,0x397fd0);chamber(.38,.42,.82,.76,0xd94e55);
  chamber(-.37,-.30,.92,1.28,0x397fd0);chamber(.37,-.30,.92,1.28,0xd94e55);
- // Septum separates the right and left sides; valve positions are shown between chambers.
+ // Interventricular/interatrial septum and schematic AV valves.
  rod(g,[0,.70,.18],[0,-.88,.18],.055,0xf3e4cf);
  sphere(g,.10,0xe8d6c4,-.38,.02,.25,[1.25,.65,.55]);sphere(g,.10,0xe8d6c4,.38,.02,.25,[1.25,.65,.55]);
- // Major vessels: venae cavae, pulmonary artery/veins and aorta.
- tube(g,[[-.42,.65,0],[-.48,.95,0],[-.48,1.24,0]],0x397fd0,.10);
- tube(g,[[-.36,-.70,0],[-.42,-.96,0],[-.42,-1.20,0]],0x397fd0,.10);
- tube(g,[[.36,.65,0],[.48,.95,0],[.42,1.18,0],[.18,1.32,0],[-.08,1.28,0]],0xd94e55,.11);
- tube(g,[[-.12,.82,.02],[-.42,1.00,.02],[-.70,1.12,.02]],0x397fd0,.085);
- tube(g,[[.38,.50,0],[.68,.70,0],[.92,.76,0]],0xd94e55,.07);
- tube(g,[[.38,.28,0],[.68,.10,0],[.92,.06,0]],0xd94e55,.07);
+ // Superior and inferior vena cava enter the right atrium.
+ tube(g,[[-.48,1.18,0],[-.48,.90,0],[-.48,.68,0],[-.43,.56,0]],0x397fd0,.10);
+ tube(g,[[-.70,-1.12,0],[-.70,-.72,0],[-.67,-.18,0],[-.55,.25,0],[-.45,.48,0]],0x397fd0,.09);
+ // Pulmonary artery leaves the right ventricle and carries blood to the lungs.
+ tube(g,[[-.38,-.55,.02],[-.38,-.18,.02],[-.48,.10,.02],[-.70,.32,.02],[-.94,.48,.02]],0x397fd0,.085);
+ // Pulmonary veins return oxygenated blood from lungs to the left atrium.
+ tube(g,[[.94,.56,0],[.72,.55,0],[.52,.50,0]],0xd94e55,.07);
+ tube(g,[[.94,.20,0],[.72,.32,0],[.52,.40,0]],0xd94e55,.07);
+ // Aorta leaves the left ventricle and arches to the systemic circulation.
+ tube(g,[[.38,-.12,.02],[.42,.18,.02],[.48,.58,.02],[.42,.92,.02],[.18,1.22,.02],[-.12,1.20,.02],[-.22,.92,.02]],0xd94e55,.11);
  callout(g,"RIGHT ATRIUM",[-.43,.45,.30],[-1.10,.84,.35],.82);
  callout(g,"LEFT ATRIUM",[.43,.45,.30],[1.05,.84,.35],.74);
  callout(g,"RIGHT VENTRICLE",[-.38,-.30,.30],[-1.22,-.62,.35],.98);
  callout(g,"LEFT VENTRICLE",[.38,-.30,.30],[1.15,-.62,.35],.90);
  callout(g,"AORTA",[.30,1.15,.10],[.92,1.30,.24],.55);
  callout(g,"VENA CAVA",[-.48,1.02,.10],[-1.02,1.28,.24],.76);
- callout(g,"PULMONARY ARTERY",[-.42,.98,.10],[-1.28,.58,.28],1.05);
+ callout(g,"PULMONARY ARTERY",[-.62,.22,.12],[-1.30,.44,.28],1.05);
+ callout(g,"PULMONARY VEINS",[.72,.50,.12],[1.28,.54,.28],.96);
 }
 function makeLungs(g){
  // Front view of respiratory system: trachea, branching bronchi, 3 right lobes,
@@ -394,7 +394,7 @@ function animateModel(time=0){
   model.userData.rotatingPart.rotation.y=time*.0012;
  }
 }
-function setCircuitState(on,target=model){if(!target||target.userData?.kind!=="circuit")return;target.userData.circuitOn=!!on;target.userData.bulbMaterial.emissiveIntensity=on?.95:.035;target.userData.bulbMaterial.emissive.setHex(on?0xffa92e:0x3b2b16);target.userData.bulbGlow.intensity=on?1.8:0;target.userData.lever.rotation.z=on?0:-.48;}
+function setCircuitState(on,target=model){if(!target||target.userData?.kind!=="circuit")return;target.userData.circuitOn=!!on;target.userData.bulbMaterial.emissiveIntensity=on?.95:.035;target.userData.bulbMaterial.emissive.setHex(on?0xffa92e:0x3b2b16);target.userData.bulbGlow.intensity=on?1.8:0;target.userData.lever.rotation.z=on?0:.55;}
 function setup(){if(renderer&&renderer.domElement?.isConnected){stage.querySelectorAll("canvas").forEach((c,i)=>{if(c!==renderer.domElement)c.remove();});return;}stage.querySelectorAll("canvas").forEach(c=>c.remove());renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.setClearColor(0x000000,0);renderer.xr.enabled=true;renderer.domElement.dataset.arRenderer="primary";stage.appendChild(renderer.domElement);scene=new THREE.Scene();camera3d=new THREE.PerspectiveCamera(55,stage.clientWidth/stage.clientHeight,.01,30);scene.add(new THREE.HemisphereLight(0xffffff,0x34516b,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,3,2);scene.add(light);changeModel();renderer.setAnimationLoop(time=>{animateModel(time);renderer.render(scene,camera3d);});window.addEventListener("resize",resize);window.addEventListener("orientationchange",()=>requestAnimationFrame(resize));}
 function resize(){if(!renderer||!stage)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(w,h,false);camera3d.aspect=w/h;camera3d.updateProjectionMatrix();}
 let activeSubject="physics";const modelSelect=$("#modelSelect");const subjectGroups=[...modelSelect.querySelectorAll("optgroup")];function filterGallery(subject){activeSubject=subject;document.querySelectorAll(".subject-tab").forEach(b=>b.classList.toggle("active",b.dataset.subject===subject));const selectedGroup=subjectGroups.find(group=>group.label.toLowerCase()===subject);modelSelect.replaceChildren();if(selectedGroup){modelSelect.appendChild(selectedGroup);const first=selectedGroup.querySelector("option");if(first){modelSelect.value=first.value;changeModel();}}}
