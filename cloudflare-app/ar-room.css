@@ -20,3 +20,17 @@
 #arModelLabels strong{font-size:.78rem;line-height:1.25;color:#a8f1dc;overflow-wrap:anywhere}
 #arModelLabels span{font-size:.73rem;line-height:1.35;color:#f0f7fc;overflow-wrap:anywhere}
 @media(max-width:480px){.ar-label-panel{max-height:38vh;padding:10px}#arModelLabels{grid-template-columns:1fr;gap:6px}#arModelLabels li{padding:8px 10px}#arModelLabels strong{font-size:.82rem}#arModelLabels span{font-size:.78rem}}
+
+/* Clear, high-contrast label cards: avoid tiny floating 3D text. */
+.model-labels{grid-template-columns:1fr!important;gap:9px}
+.model-labels li{grid-template-columns:30px minmax(0,1fr);align-items:start;column-gap:9px;padding:12px 13px}
+.model-labels li .label-number{grid-row:1 / span 2;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#1a5964;color:#fff;font-size:.9rem}
+.model-labels li strong{font-size:1rem;line-height:1.35;color:#a8f1dc}
+.model-labels li span{font-size:.94rem;line-height:1.5;color:#fff}
+.ar-label-panel{max-height:62vh;padding:14px;background:rgba(2,13,25,.985)}
+#arModelLabels{grid-template-columns:1fr!important;gap:8px}
+#arModelLabels li{grid-template-columns:28px minmax(0,1fr);align-items:start;column-gap:9px;padding:11px 12px}
+#arModelLabels li .label-number{grid-row:1 / span 2;display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#1a5964;color:#fff;font-size:.86rem}
+#arModelLabels strong{font-size:.98rem;line-height:1.3;color:#b5f5e2}
+#arModelLabels span{font-size:.9rem;line-height:1.45;color:#fff}
+@media(max-width:480px){.ar-label-panel{max-height:65vh;padding:12px}#arModelLabels li{padding:10px}#arModelLabels strong{font-size:.94rem}#arModelLabels span{font-size:.87rem}}
