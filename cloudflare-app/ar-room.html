@@ -16,7 +16,7 @@
 <label for="modelSelect">Select a 3D model</label>
 <select id="modelSelect">
 <optgroup label="Physics"><option value="circuit">Electric Circuit · Class 6</option><option value="magnetic">Magnetic Field · Class 10</option><option value="refraction">Refraction Through Glass · Class 9</option><option value="motor">Electric Motor · Class 10</option><option value="eye">Human Eye · Class 10</option></optgroup>
-<optgroup label="Chemistry"><option value="atom">Structure of an Atom · Class 9</option><option value="molecule">Molecules · Classes 8–9</option><option value="ionic">Ionic Bonding · Class 10</option></optgroup>
+<optgroup label="Chemistry"><option value="atom">Structure of an Atom · Class 9</option><option value="molecule">Molecules · Classes 8–9</option><option value="electroplating">Electroplating · Class 8</option></optgroup>
 <optgroup label="Biology"><option value="cell">Plant Cell · Class 9</option><option value="heart">Human Heart · Class 10</option><option value="lungs">Human Respiratory System · Class 10</option><option value="water">Water Cycle · Classes 6–7</option></optgroup>
 </select>
 <div class="actions"><button id="startAR" class="primary">Start AR experience</button><button id="cameraMode" class="secondary">Camera preview</button></div>
@@ -24,7 +24,7 @@
 </section>
 <section class="stage-wrap"><div id="stage"><div class="stage-hint" id="stageHint"><b>Your 3D experiment will appear here</b><small>Select an experiment and start the experience</small></div></div><video id="camera" playsinline muted></video></section>
 <section class="model-tools"><button id="placeModel" class="secondary" disabled>Reset model</button><button id="rotateModel" class="secondary" disabled>Rotate model</button></section>
-<section class="explain"><div class="model-explanation"><span class="eyebrow" id="modelMeta">CHEMISTRY · CLASS 9</span><h2 id="modelTitle">Structure of an Atom</h2><p id="modelInfo">A simplified atomic model.</p><h3>Scientific observations</h3><ul id="modelFacts"></ul></div><div class="mentor"><b>Learn with your Science Mentor</b><p>Study the model here, then ask the Pocket Science Lab AI Science Mentor to explore the concept further.</p><a href="./">Open Pocket Science Lab →</a></div></section>
+<section class="explain"><div class="model-explanation"><span class="eyebrow" id="modelMeta">CHEMISTRY · CLASS 9</span><h2 id="modelTitle">Structure of an Atom</h2><p id="modelInfo">A simplified atomic model.</p><h3>Scientific observations</h3><ul id="modelFacts"></ul><div class="model-label-guide"><h3>Model labels · clear reference</h3><ul id="modelLabels" class="model-labels"></ul></div></div><div class="mentor"><b>Learn with your Science Mentor</b><p>Study the model here, then ask the Pocket Science Lab AI Science Mentor to explore the concept further.</p><a href="./">Open Pocket Science Lab →</a></div></section>
 <p class="safety">Educational 3D visualisations; structures and dimensions are simplified and not to scale. Use AR while standing still and remain aware of your surroundings.</p>
 </main>
 <div id="arHud" role="group" aria-label="AR controls"><button id="hudRotate" type="button">Rotate</button><button id="hudReset" type="button">Reset</button><button id="stopAR" type="button" disabled>Exit</button></div>
