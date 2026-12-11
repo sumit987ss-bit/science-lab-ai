@@ -57,6 +57,7 @@ jobs:
             const pageErrors = [];
             page.on("pageerror", error => pageErrors.push(error.message));
             await page.goto("https://pocket-science-lab-v2.pages.dev/", { waitUntil: "domcontentloaded", timeout: 15000 });
+            await page.locator("#enterScienceLab").click();
             await page.locator('[data-lab="biology"]').click();
             await page.locator("#cl").selectOption("8");
             const expected = [
@@ -75,6 +76,30 @@ jobs:
               if (pageErrors.length) throw new Error("Browser JavaScript errors: " + pageErrors.join(" | "));
               console.log(`PASS: Class 8 Biology Experiment ${i + 1} — ${expected[i]}`);
             }
+            const ar = await browser.newPage({ viewport: { width: 412, height: 915 } });
+            const arErrors = [];
+            ar.on("pageerror", error => arErrors.push(error.message));
+            await ar.goto("https://pocket-science-lab-v2.pages.dev/ar-room.html", { waitUntil: "networkidle", timeout: 60000 });
+            await ar.locator("#modelSelect").waitFor();
+            await ar.waitForFunction(() => document.querySelector("#stage canvas") !== null, { timeout: 30000 });
+            const models = {
+              physics: ["circuit", "magnetic", "refraction", "motor", "eye"],
+              chemistry: ["atom", "molecule", "filtration"],
+              biology: ["cell", "heart", "lungs", "water"]
+            };
+            for (const [subject, ids] of Object.entries(models)) {
+              await ar.locator('.subject-tab[data-subject="' + subject + '"]').click();
+              for (const id of ids) {
+                await ar.locator("#modelSelect").selectOption(id);
+                await ar.waitForTimeout(180);
+                const title = await ar.locator("#modelTitle").innerText();
+                const labels = await ar.locator("#modelLabels li").count();
+                if (!title.trim() || labels === 0) throw new Error("AR model or label guide missing: " + id);
+                if (arErrors.length) throw new Error("AR browser errors for " + id + ": " + arErrors.join(" | "));
+                console.log("PASS: AR model " + id + " — " + title + " (" + labels + " readable labels)");
+              }
+            }
+            console.log("PASS: all 12 AR models and their readable label guides render on production.");
           } finally {
             await browser.close();
           }
