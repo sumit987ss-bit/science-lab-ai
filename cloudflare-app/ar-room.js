@@ -37,11 +37,14 @@ function tube(group,points,color,r=.012){
  group.add(mesh);return mesh;
 }
 function callout(group,text,anchor,position,width=1.12){
+ // Keep the model uncluttered: the readable HTML label guide carries the full names.
+ // Small anchor markers and leader lines indicate the relevant structure without tiny 3D text.
  const a=new THREE.Vector3(...anchor),p=new THREE.Vector3(...position);
- const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,p]),new THREE.LineBasicMaterial({color:0x9bd9e8,transparent:true,opacity:1,depthTest:false}));
+ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,p]),new THREE.LineBasicMaterial({color:0xb7e7f2,transparent:true,opacity:.88,depthTest:false}));
  line.renderOrder=19;group.add(line);
- const dot=new THREE.Mesh(new THREE.SphereGeometry(.028,14,10),new THREE.MeshBasicMaterial({color:0x9bd9e8,depthTest:false}));dot.position.copy(a);dot.renderOrder=19;group.add(dot);
- const tag=label(text);const safeWidth=Math.max(width,.68);tag.scale.set(safeWidth*1.18,Math.max(.29,safeWidth*.34),1);tag.position.copy(p);group.add(tag);return tag;
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.035,16,12),new THREE.MeshBasicMaterial({color:0x7ce6d0,depthTest:false}));
+ dot.position.copy(a);dot.renderOrder=20;dot.userData.labelText=text;group.add(dot);
+ return dot;
 }
 function makeAtom(g){
  // Bohr-style school diagram of carbon-12: 6 protons, 6 neutrons and 6 electrons (2,4).
@@ -426,18 +429,63 @@ function makeWater(g){
 
 function makeModel(kind){const g=new THREE.Group();g.userData.arExperimentRoot=true;g.userData.kind=kind;if(kind==="atom")makeAtom(g);else if(kind==="circuit")makeCircuit(g);else if(kind==="magnetic")makeMagnetic(g);else if(kind==="refraction")makeRefraction(g);else if(kind==="cell")makeCell(g);else if(kind==="motor")makeMotor(g);else if(kind==="eye")makeEye(g);else if(kind==="molecule")makeMolecule(g);else if(kind==="filtration")makeFiltration(g);else if(kind==="heart")makeHeart(g);else if(kind==="lungs")makeLungs(g);else if(kind==="water")makeWater(g);return g;}
 function animateModel(time=0){
- if(model?.userData?.kind==="motor"&&model.userData.rotatingPart){
-  model.userData.rotatingPart.rotation.y=time*.0012;
- }
+ // All teaching models remain still until the learner uses Rotate or drags the model.
+ // No automatic animation: this prevents a second, moving-looking copy from being mistaken
+ // for the selected static model.
 }
 function setCircuitState(on,target=model){if(!target||target.userData?.kind!=="circuit")return;target.userData.circuitOn=!!on;target.userData.bulbMaterial.emissiveIntensity=on?.95:.035;target.userData.bulbMaterial.emissive.setHex(on?0xffa92e:0x3b2b16);target.userData.bulbGlow.intensity=on?1.8:0;target.userData.lever.rotation.z=on?0:.55;}
 function setup(){if(renderer&&renderer.domElement?.isConnected){stage.querySelectorAll("canvas").forEach((c,i)=>{if(c!==renderer.domElement)c.remove();});return;}stage.querySelectorAll("canvas").forEach(c=>c.remove());renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.setClearColor(0x000000,0);renderer.xr.enabled=true;renderer.domElement.dataset.arRenderer="primary";stage.appendChild(renderer.domElement);scene=new THREE.Scene();camera3d=new THREE.PerspectiveCamera(55,stage.clientWidth/stage.clientHeight,.01,30);scene.add(new THREE.HemisphereLight(0xffffff,0x34516b,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,3,2);scene.add(light);changeModel();renderer.setAnimationLoop(time=>{animateModel(time);renderer.render(scene,camera3d);});window.addEventListener("resize",resize);window.addEventListener("orientationchange",()=>requestAnimationFrame(resize));}
 function resize(){if(!renderer||!stage)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(w,h,false);camera3d.aspect=w/h;camera3d.updateProjectionMatrix();}
 let activeSubject="physics";const modelSelect=$("#modelSelect");const subjectGroups=[...modelSelect.querySelectorAll("optgroup")];function filterGallery(subject){activeSubject=subject;document.querySelectorAll(".subject-tab").forEach(b=>b.classList.toggle("active",b.dataset.subject===subject));const selectedGroup=subjectGroups.find(group=>group.label.toLowerCase()===subject);modelSelect.replaceChildren();if(selectedGroup){modelSelect.appendChild(selectedGroup);const first=selectedGroup.querySelector("option");if(first){modelSelect.value=first.value;changeModel();}}}
-function changeModel(){if(!scene)return;scene.children.filter(o=>o.userData?.arExperimentRoot||o.name==="active-scientific-model").forEach(o=>{scene.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});});if(model&&model.parent)scene.remove(model);const id=$("#modelSelect").value,d=catalogue[id];model=makeModel(d.kind);model.name="active-scientific-model";scene.add(model);model.position.set(0,0,-2);model.scale.setScalar(.55);hint.hidden=true;$("#modelTitle").textContent=d.title;$("#modelInfo").textContent=d.info;$("#modelMeta").textContent=d.subject+"  •  "+d.grade;$("#modelFacts").innerHTML=d.facts.map(x=>"<li>"+x+"</li>").join("");const renderLabels=list=>{list.replaceChildren();(d.labels||[]).forEach(([name,meaning])=>{const li=document.createElement("li"),strong=document.createElement("strong"),span=document.createElement("span");strong.textContent=name;span.textContent=meaning;li.append(strong,span);list.append(li);});};renderLabels($("#modelLabels"));renderLabels($("#arModelLabels"));}
+function disposeObject(root){
+ if(root.parent)root.parent.remove(root);
+ root.traverse(node=>{
+  if(node.geometry)node.geometry.dispose();
+  if(node.material)(Array.isArray(node.material)?node.material:[node.material]).forEach(mat=>{
+   if(mat.map)mat.map.dispose();
+   mat.dispose();
+  });
+ });
+}
+function changeModel(){
+ if(!scene)return;
+ // Remove every previous experiment root before constructing the next one.
+ const oldRoots=scene.children.filter(o=>o.userData?.arExperimentRoot||o.name==="active-scientific-model");
+ oldRoots.forEach(disposeObject);
+ model=null;
+ const id=$("#modelSelect").value,d=catalogue[id];
+ if(!d)return;
+ const next=makeModel(d.kind);
+ next.name="active-scientific-model";
+ next.userData.arExperimentRoot=true;
+ next.userData.kind=d.kind;
+ scene.add(next);
+ model=next;
+ model.position.set(0,0,-2);
+ model.rotation.set(0,0,0);
+ model.scale.setScalar(.55);
+ // Defensive invariant: exactly one visible teaching-model root in the scene.
+ scene.children.filter(o=>(o.userData?.arExperimentRoot||o.name==="active-scientific-model")&&o!==model).forEach(disposeObject);
+ hint.hidden=true;
+ $("#modelTitle").textContent=d.title;
+ $("#modelInfo").textContent=d.info;
+ $("#modelMeta").textContent=d.subject+"  •  "+d.grade;
+ $("#modelFacts").innerHTML=d.facts.map(x=>"<li>"+x+"</li>").join("");
+ const renderLabels=list=>{
+  list.replaceChildren();
+  (d.labels||[]).forEach(([name,meaning],index)=>{
+   const li=document.createElement("li"),strong=document.createElement("strong"),span=document.createElement("span"),number=document.createElement("b");
+   number.className="label-number";number.textContent=String(index+1);
+   strong.textContent=name;span.textContent=meaning;li.append(number,strong,span);list.append(li);
+  });
+ };
+ renderLabels($("#modelLabels"));renderLabels($("#arModelLabels"));
+}
 async function startAR(){if(session){status.textContent="An AR session is already running. Exit it before starting another.";return;}setup();if(previewStream){previewStream.getTracks().forEach(t=>t.stop());previewStream=null;}previewMode=false;camera.pause();camera.srcObject=null;camera.style.display="none";document.body.classList.remove("preview-active");stage.style.background="transparent";if(scene&&model){scene.children.filter(o=>(o.userData?.arExperimentRoot||o.name==="active-scientific-model")&&o!==model).forEach(o=>{scene.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});});if(model.parent!==scene)scene.add(model);model.visible=true;}if(!navigator.xr){status.textContent="WebXR AR is unavailable in this browser. Try Camera Preview.";return;}try{if(!await navigator.xr.isSessionSupported("immersive-ar")){status.textContent="This device/browser does not support immersive AR. Try Camera Preview.";return;}session=await navigator.xr.requestSession("immersive-ar",{requiredFeatures:["hit-test"],optionalFeatures:["local-floor","dom-overlay"],domOverlay:{root:document.body}});let refType=null;for(const candidate of ["local-floor","local"]){try{await session.requestReferenceSpace(candidate);refType=candidate;break;}catch(_){}}if(!refType)throw new Error("No supported local reference space was found.");renderer.xr.setReferenceSpaceType(refType);await renderer.xr.setSession(session);if(model){model.visible=true;model.position.set(0,0,-1.5);model.rotation.set(0,0,0);model.scale.setScalar(.55);}renderer.setClearColor(0x000000,0);refSpace=renderer.xr.getReferenceSpace();if(!refSpace)throw new Error("Three.js could not access the active AR reference space.");const viewer=await session.requestReferenceSpace("viewer");hitSource=await session.requestHitTestSource({space:viewer});const reticle=new THREE.Mesh(new THREE.RingGeometry(.08,.11,32),new THREE.MeshBasicMaterial({color:0x70edbd,side:THREE.DoubleSide}));reticle.rotation.x=-Math.PI/2;reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);let placed=true;const controller=renderer.xr.getController(0);scene.add(controller);const raycaster=new THREE.Raycaster();controller.addEventListener("select",()=>{if(model?.userData.kind==="circuit"){raycaster.setFromXRController(controller);if(raycaster.intersectObject(model.userData.lever).length){setCircuitState(!model.userData.circuitOn,model);status.textContent=model.userData.circuitOn?"Switch closed: bulb ON.":"Switch open: bulb OFF.";return;}}if(reticle.visible&&!placed){model.position.setFromMatrixPosition(reticle.matrix);model.quaternion.setFromRotationMatrix(reticle.matrix);model.scale.setScalar(.65);model.visible=true;placed=true;reticle.visible=false;status.textContent="Model placed once. Move around it to observe different sides.";}});renderer.setAnimationLoop((time,frame)=>{if(frame&&hitSource){const hits=frame.getHitTestResults(hitSource);if(hits.length&&!placed){const pose=hits[0].getPose(refSpace);reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);}else reticle.visible=false;}animateModel(time);renderer.render(scene,camera3d);});session.addEventListener("end",()=>{session=null;hitSource=null;refSpace=null;reticle.visible=false;scene.remove(reticle);scene.remove(controller);if(model)model.visible=true;document.body.classList.remove("ar-active");$("#arLabelPanel").hidden=true;$("#toggleARLabels").setAttribute("aria-expanded","false");resize();renderer.setAnimationLoop(time=>{animateModel(time);renderer.render(scene,camera3d);});status.textContent="AR session ended.";$("#stopAR").disabled=true;});$("#stopAR").disabled=false;$("#placeModel").disabled=false;$("#rotateModel").disabled=false;hint.hidden=true;document.body.classList.add("ar-active");resize();status.textContent="Model is visible immediately. Move around it to explore; use Rotate Model if needed.";}catch(e){if(session){try{await session.end();}catch(_){}session=null;}hitSource=null;refSpace=null;if(model)model.visible=true;document.body.classList.remove("ar-active");resize();status.textContent="Could not start true surface AR: "+(e.message||"AR setup failed")+". Camera Preview remains available.";}}
 async function startPreview(){setup();previewMode=true;try{previewStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});camera.srcObject=previewStream;await camera.play();document.body.classList.add("preview-active");camera.style.display="block";stage.style.background="transparent";hint.hidden=true;renderer.setAnimationLoop(time=>{animateModel(time);renderer.render(scene,camera3d);});model.position.set(0,0,-2);status.textContent="Camera preview shows a draggable 3D model overlay; it does not automatically detect surfaces.";$("#placeModel").disabled=false;$("#rotateModel").disabled=false;$("#stopAR").disabled=false;}catch(e){status.textContent="Camera access was not granted. Allow camera permission and reload.";}}
 $("#modelSelect").addEventListener("change",changeModel);$("#startAR").addEventListener("click",startAR);$("#cameraMode").addEventListener("click",startPreview);$("#rotateModel").addEventListener("click",()=>{if(model)model.rotation.y+=Math.PI/4;});$("#placeModel").addEventListener("click",()=>{if(model){model.position.set(0,0,-2);model.rotation.set(0,0,0);status.textContent="Model reset to the view."; }});
-$("#toggleARLabels").addEventListener("click",()=>{const panel=$("#arLabelPanel");panel.hidden=!panel.hidden;$("#toggleARLabels").setAttribute("aria-expanded",String(!panel.hidden));});$("#closeARLabels").addEventListener("click",()=>{$("#arLabelPanel").hidden=true;$("#toggleARLabels").setAttribute("aria-expanded","false");});
+$("#toggleARLabels").addEventListener("click",()=>{const panel=$("#arLabelPanel");panel.hidden=!panel.hidden;$("#toggleARLabels").setAttribute("aria-expanded",String(!panel.hidden));});
+$("#hudRotate").addEventListener("click",()=>{if(model)model.rotation.y+=Math.PI/4;});
+$("#hudReset").addEventListener("click",()=>{if(model){model.rotation.set(0,0,0);model.position.set(0,0,session?-1.5:-2);status.textContent="Model reset to its original view.";}});$("#closeARLabels").addEventListener("click",()=>{$("#arLabelPanel").hidden=true;$("#toggleARLabels").setAttribute("aria-expanded","false");});
 $("#stopAR").addEventListener("click",async()=>{if(session)await session.end();if(previewStream){previewStream.getTracks().forEach(t=>t.stop());previewStream=null;}camera.style.display="none";document.body.classList.remove("ar-active","preview-active");$("#arLabelPanel").hidden=true;$("#toggleARLabels").setAttribute("aria-expanded","false");resize();previewMode=false;$("#stopAR").disabled=true;$("#placeModel").disabled=true;$("#rotateModel").disabled=true;hint.hidden=false;status.textContent="Experience ended.";});
 document.querySelectorAll(".subject-tab").forEach(b=>b.addEventListener("click",()=>filterGallery(b.dataset.subject)));filterGallery("physics");setup();renderer.domElement.style.touchAction="none";renderer.domElement.addEventListener("pointerdown",e=>{if(!previewMode&&!session)return;dragging=true;lastX=e.clientX;lastY=e.clientY;dragStartX=e.clientX;dragStartY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);});renderer.domElement.addEventListener("pointermove",e=>{if(!dragging||!model)return;model.rotation.y+=(e.clientX-lastX)*.009;model.rotation.x+=(e.clientY-lastY)*.006;lastX=e.clientX;lastY=e.clientY;});renderer.domElement.addEventListener("pointerup",e=>{if(dragging&&model?.userData.kind==="circuit"&&Math.hypot(e.clientX-dragStartX,e.clientY-dragStartY)<8&&!session){const r=renderer.domElement.getBoundingClientRect(),p=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(p,camera3d);if(ray.intersectObject(model.userData.lever).length)setCircuitState(!model.userData.circuitOn,model);}dragging=false;});renderer.domElement.addEventListener("pointercancel",()=>dragging=false);
